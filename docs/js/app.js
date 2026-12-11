@@ -433,7 +433,7 @@ function catSheet(id,focus){
   if(focus)sb.querySelector('[data-autofocus]')?.focus();
 }
 function resize(file,max,cb){
-  const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height));const cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);cb(cv.toDataURL('image/jpeg',.8))};im.onerror=()=>toast('Could not read that image');im.src=r.result};r.readAsDataURL(file);
+  const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{let m=max,u;for(const q of [.8,.65,.5,.5]){const k=Math.min(1,m/Math.max(im.width,im.height));const cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);u=cv.toDataURL('image/jpeg',q);if(u.length<450000)break;m=Math.round(m*.8)}cb(u)};im.onerror=()=>toast('Could not read that image');im.src=r.result};r.readAsDataURL(file);
 }
 
 let armed=null;

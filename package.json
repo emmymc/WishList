@@ -6,7 +6,7 @@
     "build": "esbuild src/firebase-entry.js --bundle --format=esm --minify --target=es2020 --outfile=docs/js/vendor/firebase.js",
     "serve": "node scripts/serve.js docs 8080",
     "test": "playwright test",
-    "emulators": "firebase emulators:start --project demo-shopping --only auth,firestore,storage"
+    "emulators": "firebase emulators:start --project demo-shopping --only auth,firestore"
   },
   "author": "",
   "license": "ISC",

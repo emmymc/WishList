@@ -11,6 +11,3 @@ export {
   initializeFirestore, connectFirestoreEmulator, persistentLocalCache, persistentMultipleTabManager,
   doc, collection, setDoc, updateDoc, deleteDoc, getDoc, getDocs, onSnapshot, writeBatch, serverTimestamp, deleteField
 } from 'firebase/firestore';
-export {
-  getStorage, connectStorageEmulator, ref, uploadBytes, getDownloadURL, deleteObject, listAll
-} from 'firebase/storage';

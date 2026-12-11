@@ -54,7 +54,7 @@ test('items with photos sync live between two devices, and nobody else can read 
   await a.click('#itemF .btn.primary');
   const tileA = a.locator('.grid .tile', { hasText: 'Skin tint' });
   await expect(tileA).toBeVisible({ timeout: 15000 });
-  await expect(tileA.locator('img')).toHaveAttribute('src', /127\.0\.0\.1:9199.*items%2F.*\.jpg/);
+  await expect(tileA.locator('img')).toHaveAttribute('src', /^data:image\/jpeg;base64,/);
 
   // a second device logged in to the same account sees it, and sees changes live
   const b = await (await browser.newContext({ viewport: { width: 1280, height: 860 } })).newPage();
@@ -71,7 +71,7 @@ test('items with photos sync live between two devices, and nobody else can read 
   const f = items.documents[0].fields;
   expect(f.listId.stringValue).toBe('makeup');
   expect(f.bought.booleanValue).toBe(true);
-  expect(f.imgPath.stringValue).toMatch(new RegExp(`users/${localId}/items/.+\\.jpg`));
+  expect(f.imgUrl.stringValue).toMatch(/^data:image\/jpeg;base64,/);
 
   // another account cannot read this user's items or photo
   const other = uniq();
@@ -80,13 +80,10 @@ test('items with photos sync live between two devices, and nobody else can read 
   expect(denied.status).toBe(403);
   const own = await fetch(`${FS}/users/${localId}/items`, { headers: { Authorization: 'Bearer ' + idToken } });
   expect(own.status).toBe(200);
-  const photo = await fetch(`http://127.0.0.1:9199/v0/b/demo-shopping.appspot.com/o/${encodeURIComponent(f.imgPath.stringValue)}?alt=media`, { headers: { Authorization: 'Firebase ' + s.idToken } });
-  expect(photo.status).toBe(403);
-
-  // deleting the item removes the photo file too
+  // deleting the item removes it from the database
   await a.click('[data-act=del]'); await a.click('[data-act=del]');
   await expect(a.locator('.grid .tile')).toHaveCount(0);
-  await expect.poll(async () => (await fetch(`http://127.0.0.1:9199/v0/b/demo-shopping.appspot.com/o/${encodeURIComponent(f.imgPath.stringValue)}`, { headers: { Authorization: 'Bearer owner' } })).status).toBe(404);
+  await expect.poll(async () => ((await (await fetch(`${FS}/users/${localId}/items`, { headers: admin })).json()).documents || []).length).toBe(0);
 });
 
 test('wrong password, change password, sign out, log back in', async ({ page }) => {
@@ -120,7 +117,7 @@ test('wrong password, change password, sign out, log back in', async ({ page }) 
   await expect(page.locator('.greet')).toContainText('Mereysa', { timeout: 15000 });
 });
 
-test('delete account removes the login, data and photos', async ({ page }) => {
+test('delete account removes the login and all data', async ({ page }) => {
   const email = uniq();
   await signUp(page, email);
   const { localId } = await signInRest(email, 'secret1');
@@ -134,5 +131,4 @@ test('delete account removes the login, data and photos', async ({ page }) => {
   expect((await fetch(`${FS}/users/${localId}`, { headers: admin })).status).toBe(404);
   const lists = await (await fetch(`${FS}/users/${localId}/lists`, { headers: admin })).json();
   expect(lists.documents || []).toHaveLength(0);
-  expect((await fetch(`http://127.0.0.1:9199/v0/b/demo-shopping.appspot.com/o/${encodeURIComponent(`users/${localId}/avatar.jpg`)}`, { headers: admin })).status).toBe(404);
 });

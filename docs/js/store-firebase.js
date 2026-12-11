@@ -3,18 +3,18 @@
 //   users/{uid}               profile
 //   users/{uid}/lists/{id}    lists with their subcategories
 //   users/{uid}/items/{id}    items
-//   Storage: users/{uid}/items/{itemId}.jpg and users/{uid}/avatar.jpg
+//   Photos are small JPEGs (max 800px) saved inside the item / profile document,
+//   so the app runs on the free Spark plan without Cloud Storage.
 import {
   initializeApp, getAuth, connectAuthEmulator, onAuthStateChanged, signInWithEmailAndPassword,
   createUserWithEmailAndPassword, updateProfile, sendPasswordResetEmail, signOut,
   reauthenticateWithCredential, EmailAuthProvider, verifyBeforeUpdateEmail, updatePassword, deleteUser,
   initializeFirestore, connectFirestoreEmulator, persistentLocalCache, persistentMultipleTabManager,
-  doc, collection, setDoc, deleteDoc, getDoc, getDocs, onSnapshot, writeBatch,
-  getStorage, connectStorageEmulator, ref, uploadBytes, getDownloadURL, deleteObject, listAll
+  doc, collection, setDoc, deleteDoc, getDocs, onSnapshot, writeBatch
 } from './vendor/firebase.js';
 import { DEFAULT_LISTS, DEFAULT_PROFILE, newId, authError } from './defaults.js';
 
-let auth, fs, st, user = null, signingUp = false;
+let auth, fs, user = null, signingUp = false;
 
 export const mode = 'firebase';
 export { newId };
@@ -23,11 +23,9 @@ export function init(config, { emulator = false } = {}) {
   const app = initializeApp(config);
   auth = getAuth(app);
   fs = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
-  st = getStorage(app);
   if (emulator) {
     connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
     connectFirestoreEmulator(fs, '127.0.0.1', 8081);
-    connectStorageEmulator(st, '127.0.0.1', 9199);
   }
 }
 
@@ -109,14 +107,6 @@ export async function changePassword(cur, next) {
   await updatePassword(auth.currentUser, next);
 }
 
-async function wipeStorage(path) {
-  try {
-    const r = await listAll(ref(st, path));
-    await Promise.all(r.items.map(i => deleteObject(i).catch(() => {})));
-    await Promise.all(r.prefixes.map(p => wipeStorage(p.fullPath)));
-  } catch (e) { /* nothing stored */ }
-}
-
 async function deleteDocs(refs) {
   for (let k = 0; k < refs.length; k += 400) {
     const b = writeBatch(fs);
@@ -129,7 +119,6 @@ export async function deleteAccount() {
   const u = auth.currentUser;
   const [ls, is] = await Promise.all([getDocs(lists()), getDocs(items())]);
   await deleteDocs([...is.docs.map(d => d.ref), ...ls.docs.map(d => d.ref), uref()]);
-  await wipeStorage('users/' + u.uid);
   await deleteUser(u);
 }
 
@@ -171,7 +160,6 @@ export async function saveProfile(patch) { fire(setDoc(uref(), profToDoc(patch),
 export async function saveList(c) { fire(setDoc(doc(lists(), c.id), listToDoc(c))) }
 
 export async function deleteList(id, itemsInList = []) {
-  itemsInList.forEach(it => it.imgPath && deleteObject(ref(st, it.imgPath)).catch(() => {}));
   const b = writeBatch(fs);
   itemsInList.forEach(it => b.delete(doc(items(), it.id)));
   b.delete(doc(lists(), id));
@@ -186,20 +174,9 @@ export async function saveItems(arr) {
 export const saveItem = it => saveItems([it]);
 
 export async function deleteItem(it) {
-  if (it.imgPath) deleteObject(ref(st, it.imgPath)).catch(() => {});
   fire(deleteDoc(doc(items(), it.id)));
 }
 
-const withTimeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(authError('storage/timeout')), ms))]);
-
-// kind: 'item' or 'avatar'. Returns {url, path}.
-export async function uploadPhoto(kind, id, dataUrl) {
-  const path = kind === 'avatar' ? `users/${user.uid}/avatar.jpg` : `users/${user.uid}/items/${id}.jpg`;
-  const blob = await (await fetch(dataUrl)).blob();
-  const r = ref(st, path);
-  await withTimeout(uploadBytes(r, blob, { contentType: 'image/jpeg' }), 30000);
-  // ?v= makes the browser show the new photo when one is replaced at the same path
-  return { url: (await getDownloadURL(r)) + '&v=' + Date.now(), path };
-}
-
-export async function deletePhoto(path) { if (path) await deleteObject(ref(st, path)).catch(() => {}) }
+// Photos are already resized on the device; they are stored as data URLs in the documents.
+export async function uploadPhoto(kind, id, dataUrl) { return { url: dataUrl, path: '' } }
+export async function deletePhoto() {}
