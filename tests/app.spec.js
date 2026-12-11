@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
 const PHOTO = new URL('./photo.png', import.meta.url).pathname;
 
 async function signUp(page, name = 'Mereysa', email = 'me@example.com', pw = 'secret1') {
-  await page.goto('/');
+  await page.goto('/?demo=1');
   await page.click('[data-auth=signup]');
   await page.fill('#authF input[name=name]', name);
   await page.fill('#authF input[name=email]', email);

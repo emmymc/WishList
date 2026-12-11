@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>M Wishlist · Come try it</title>
+<meta name="description" content="Lists for makeup, skincare, clothes and more. Check things off, then rate what you loved. Free for iPhone, Android, Mac and Windows.">
+<meta name="theme-color" content="#33452A">
+<!-- Preview when the link is shared (WhatsApp, iMessage, Instagram, Facebook…) -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="M Wishlist">
+<meta property="og:title" content="M Wishlist · Come try it">
+<meta property="og:description" content="Everything you want, beautifully kept. Free.">
+<meta property="og:url" content="https://emmymc.github.io/WishList/invite/">
+<meta property="og:image" content="https://emmymc.github.io/WishList/invite/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="M Wishlist: everything you want, beautifully kept">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="../icons/favicon-64.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="stylesheet" href="../css/fonts.css">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#F4F7EE,#10150D);--card:light-dark(#FFFFFF,#171F13);--ink:light-dark(#1E2919,#E7EFDB);
+--muted:light-dark(#68755B,#9DAA8C);--line:light-dark(#DCE5CD,#27321F);--chip:light-dark(rgba(51,69,42,.07),rgba(231,239,219,.08));
+--btn-bg:light-dark(#33452A,#C9D9B1);--btn-ink:light-dark(#F4F7EE,#14200F);--acc:light-dark(#6B1D2A,#D27186);
+--arena:light-dark(rgba(184,200,157,.55),rgba(137,151,112,.22));--blush:light-dark(rgba(242,226,228,.9),rgba(107,29,42,.22))}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;
+ display:flex;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 28px) 16px calc(env(safe-area-inset-bottom,0px) + 32px)}
+main{width:100%;max-width:520px;display:flex;flex-direction:column;gap:14px}
+.hero{border-radius:32px;padding:30px 26px 28px;background:radial-gradient(120% 90% at 100% 0,var(--arena),transparent 60%),radial-gradient(90% 80% at 0 100%,var(--blush),transparent 60%),var(--card);text-align:center}
+.ico{width:88px;height:88px;border-radius:22%;display:block;margin:0 auto 18px;box-shadow:0 14px 30px -14px rgba(0,0,0,.55)}
+h1{font-weight:300;font-size:40px;letter-spacing:-.02em;line-height:1.05;margin:0}h1 b{font-weight:700}
+.tag{color:var(--muted);margin:10px auto 0;max-width:340px}
+.gratis{display:inline-block;margin-top:16px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--acc);
+ border:1px solid currentColor;border-radius:999px;padding:4px 12px}
+.card{background:var(--card);border-radius:30px;padding:24px}
+h2{font-size:19px;font-weight:700;margin:0 0 14px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;border-radius:999px;background:var(--btn-bg);color:var(--btn-ink);
+ text-decoration:none;font-weight:700;font-size:16px;padding:0 22px}
+.btn svg{width:20px;height:20px;flex:none}
+.btn.sec{background:var(--chip);color:var(--ink)}
+.btn+.btn{margin-top:10px}
+ol{margin:0;padding:0;list-style:none;counter-reset:p}
+ol li{counter-increment:p;display:flex;gap:12px;align-items:flex-start;padding:9px 0}
+ol li::before{content:counter(p);flex:none;width:28px;height:28px;border-radius:999px;background:var(--chip);display:grid;place-items:center;font-weight:500;font-size:14px}
+ol li b{font-weight:700}
+.cmp{display:inline-block;vertical-align:-4px;width:19px;height:19px}
+.nota{color:var(--muted);font-size:14px;margin:14px 0 0}
+.otros{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.otros a{display:flex;align-items:center;gap:10px;border-radius:18px;background:var(--chip);color:var(--ink);text-decoration:none;padding:14px;font-weight:600;font-size:15px}
+.otros a svg{width:20px;height:20px;flex:none}
+.otros a small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.otros a.yo{outline:1.5px solid var(--ink)}
+.pie{text-align:center;color:var(--muted);font-size:13px;margin-top:4px}
+.pie a{color:inherit}
+.idi{display:flex;justify-content:center;gap:6px;margin-top:6px}
+.idi button{border:0;background:none;color:var(--muted);font:inherit;font-size:13px;padding:4px 8px;border-radius:999px;cursor:pointer}
+.idi button.on{background:var(--chip);color:var(--ink)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+ <section class="hero">
+  <img class="ico" src="../icons/icon-rounded-256.png" alt="" width="88" height="88">
+  <h1>M <b>Wishlist</b></h1>
+  <p class="tag" data-t="tag">Everything you want, beautifully kept. Lists for makeup, skincare, clothes and more.</p>
+  <span class="gratis" data-t="gratis">Free</span>
+ </section>
+
+ <!-- Lo que se muestra depende del aparato de quien abre la página -->
+ <section class="card" id="p-iphone" hidden>
+  <h2 data-t="ios-t">Install it on your iPhone or iPad</h2>
+  <ol>
+   <li><span data-t="ios-1">Tap <b>Open M Wishlist</b> below (in Safari).</span></li>
+   <li><span><span data-t="ios-2">Tap the <b>Share</b> button</span>&nbsp;<svg class="cmp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></span></li>
+   <li><span data-t="ios-3">Choose <b>Add to Home Screen</b>.</span></li>
+  </ol>
+  <a class="btn" href="../" style="margin-top:14px" data-t="abrir">Open M Wishlist</a>
+  <p class="nota" id="ios-app" hidden data-t="ios-app">If you opened this from Instagram or another app, tap ··· and choose <b>Open in Safari</b> first.</p>
+ </section>
+
+ <section class="card" id="p-android" hidden>
+  <h2 data-t="and-t">Download it for Android</h2>
+  <a class="btn" href="https://github.com/emmymc/WishList/releases/latest/download/M-Wishlist-Android.apk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span data-t="and-b">Download for Android</span></a>
+  <a class="btn sec" href="../" data-t="web">O úsala en el navegador</a>
+  <p class="nota" data-t="and-n">When you open the file, Android may ask for permission to install apps from your browser. Turn it on and tap <b>Install</b>.</p>
+ </section>
+
+ <section class="card" id="p-mac" hidden>
+  <h2 data-t="mac-t">Download it for Mac</h2>
+  <a class="btn" href="https://github.com/emmymc/WishList/releases/latest/download/M-Wishlist-Mac.dmg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span data-t="mac-b">Download for Mac</span></a>
+  <a class="btn sec" href="../" data-t="web">O úsala en el navegador</a>
+  <p class="nota" data-t="mac-n">Open the file and drag M Wishlist to Applications. If the first time it says it can’t be verified, go to System Settings → Privacy &amp; Security → <b>Open Anyway</b>.</p>
+ </section>
+
+ <section class="card" id="p-windows" hidden>
+  <h2 data-t="win-t">Download it for Windows</h2>
+  <a class="btn" href="https://github.com/emmymc/WishList/releases/latest/download/M-Wishlist-Windows.exe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span data-t="win-b">Download for Windows</span></a>
+  <a class="btn sec" href="../" data-t="web">O úsala en el navegador</a>
+  <p class="nota" data-t="win-n">If a blue warning appears, click <b>More info</b> and then <b>Run anyway</b>.</p>
+ </section>
+
+ <section class="card" id="p-web" hidden>
+  <h2 data-t="web-t">Use it in your browser</h2>
+  <a class="btn" href="../" data-t="abrir">Open M Wishlist</a>
+ </section>
+
+ <section class="card">
+  <h2 data-t="otro">Another device?</h2>
+  <div class="otros">
+   <a href="#iphone" data-p="iphone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10.5 18.5h3"/></svg><span>iPhone · iPad<small data-t="s-ios">From Safari</small></span></a>
+   <a href="#android" data-p="android"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10.5 18.5h3"/></svg><span>Android<small data-t="s-and">APK file</small></span></a>
+   <a href="#mac" data-p="mac"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span>Mac<small data-t="s-mac">Intel and Apple</small></span></a>
+   <a href="#windows" data-p="windows"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span>Windows<small data-t="s-win">Windows 10 and 11</small></span></a>
+  </div>
+ </section>
+
+ <p class="pie"><span data-t="pie">Your lists are saved to your account and sync across your devices.</span><br>
+  <a href="../" data-t="web2">Open in the browser</a></p>
+ <div class="idi"><button data-idioma="en">English</button><button data-idioma="es">Español</button></div>
+</main>
+<script>
+(function(){
+ var ES={
+  'tag':'Todo lo que quieres, bien guardado. Listas de maquillaje, skincare, ropa y más.','gratis':'Gratis',
+  'ios-t':'Instálala en tu iPhone o iPad','ios-1':'Toca <b>Abrir M Wishlist</b> aquí abajo (en Safari).','ios-2':'Toca el botón <b>Compartir</b>',
+  'ios-3':'Elige <b>Agregar a pantalla de inicio</b>.','abrir':'Abrir M Wishlist','ios-app':'Si abriste esto desde Instagram u otra app, toca ··· y elige <b>Abrir en Safari</b> primero.',
+  'and-t':'Descárgala para Android','and-b':'Descargar para Android','web':'O úsala en el navegador',
+  'and-n':'Al abrir el archivo, Android puede pedirte permiso para instalar apps desde el navegador. Actívalo y toca <b>Instalar</b>.',
+  'mac-t':'Descárgala para Mac','mac-b':'Descargar para Mac',
+  'mac-n':'Abre el archivo y arrastra M Wishlist a Aplicaciones. Si la primera vez dice que no se puede verificar, ve a Configuración del Sistema → Privacidad y seguridad → <b>Abrir de todas formas</b>.',
+  'win-t':'Descárgala para Windows','win-b':'Descargar para Windows','win-n':'Si sale un aviso azul, toca <b>Más información</b> y luego <b>Ejecutar de todas formas</b>.',
+  'web-t':'Úsala en tu navegador','otro':'¿Otro aparato?','s-ios':'Desde Safari','s-and':'Archivo APK','s-mac':'Intel y Apple','s-win':'Windows 10 y 11',
+  'pie':'Tus listas se guardan en tu cuenta y se sincronizan entre tus aparatos.','web2':'Abrir en el navegador'
+ };
+ var EN={};document.querySelectorAll('[data-t]').forEach(function(e){EN[e.dataset.t]=e.innerHTML});
+ var TIT={en:document.title,es:'M Wishlist · Te invito a usarla'};
+ function idioma(l){
+  var D=l==='es'?ES:EN;
+  document.querySelectorAll('[data-t]').forEach(function(e){if(D[e.dataset.t])e.innerHTML=D[e.dataset.t]});
+  document.documentElement.lang=l;document.title=TIT[l];
+  document.querySelectorAll('[data-idioma]').forEach(function(b){b.classList.toggle('on',b.dataset.idioma===l)});
+ }
+ var guardado=null;try{guardado=localStorage.getItem('mwishlist-lang')}catch(e){}
+ var nav=(navigator.languages||[navigator.language||'en']).map(function(x){return String(x).slice(0,2)}).filter(function(x){return x==='es'||x==='en'})[0];
+ idioma(guardado||nav||'en');
+ document.addEventListener('click',function(e){var b=e.target.closest('[data-idioma]');if(!b)return;idioma(b.dataset.idioma);try{localStorage.setItem('mwishlist-lang',b.dataset.idioma)}catch(err){}});
+
+ var ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ var auto=ios?'iphone':/Android/i.test(ua)?'android':/Mac/.test(ua)?'mac':/Windows/.test(ua)?'windows':'web';
+ if(ios&&/Instagram|FBAN|FBAV|Line\/|GSA\//.test(ua))document.getElementById('ios-app').hidden=false;
+ function mostrar(p){
+  ['iphone','android','mac','windows','web'].forEach(function(k){document.getElementById('p-'+k).hidden=k!==p});
+  document.querySelectorAll('[data-p]').forEach(function(a){a.classList.toggle('yo',a.dataset.p===p)});
+ }
+ function desdeHash(){var h=location.hash.slice(1);mostrar(['iphone','android','mac','windows','web'].indexOf(h)>=0?h:auto)}
+ window.addEventListener('hashchange',function(){desdeHash();scrollTo({top:0,behavior:'smooth'})});
+ desdeHash();
+})();
+</script>
+</body>
+</html>

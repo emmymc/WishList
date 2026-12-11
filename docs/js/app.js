@@ -289,7 +289,7 @@ function menu(){
   <nav class="mlist"><button data-cat="">All items<small>${S.items.length}${ic.chev}</small></button>${S.cats.map(c=>`<button data-cat="${c.id}">${esc(c.name)}<small>${cnt(c.id)}${ic.chev}</small></button>`).join('')}</nav>
   <div class="label">Appearance</div>${themeSeg()}
   <div class="label">More</div>
-  <nav class="mlist"><button data-nav="recur">Recurring purchases<small>${ic.chev}</small></button><button data-nav="top">Top rated<small>${ic.chev}</small></button><button data-act="manage">Manage categories<small>${ic.chev}</small></button><button data-nav="profile">Profile & settings<small>${ic.chev}</small></button></nav></div>`,'menu');
+  <nav class="mlist"><button data-nav="recur">Recurring purchases<small>${ic.chev}</small></button><button data-nav="top">Top rated<small>${ic.chev}</small></button><button data-act="manage">Manage categories<small>${ic.chev}</small></button><button data-nav="profile">Profile & settings<small>${ic.chev}</small></button><button data-act="invite">Invite friends<small>${ic.chev}</small></button></nav></div>`,'menu');
 }
 function filters(){
   const g=(grp,opts,cls='')=>`<div class="mseg ${cls}">${opts.map(([v,l,c=''])=>`<button class="${c} ${ui[grp]===v?'on':''}" data-f="${grp}:${v}">${l}</button>`).join('')}</div>`;
@@ -452,6 +452,7 @@ document.addEventListener('click',e=>{
   if(d.act==='search'){ui.searchOn=!ui.searchOn;if(!ui.searchOn)ui.q='';ui.focusQ=ui.searchOn;render();return}
   if(d.tq!==undefined){const w=$('#tsw');if(w.classList.contains('closing'))return;if(!w.classList.contains('open')){tswOpen();return}tswPick(+d.tq);return}
   if(d.act==='menu'){menu();return}
+  if(d.act==='invite'){const u=new URL('invite/',location.href).href;if(navigator.share)navigator.share({title:'M Wishlist',text:'Come try M Wishlist',url:u}).catch(()=>{});else window.open(u,'_blank');return}
   if(d.tagq!==undefined){hide();const tq='#'+d.tagq,same=ui.q===tq&&ui.view==='home';Object.assign(ui,{view:'home',searchOn:true,q:same?'':tq,cat:same?ui.cat:null,sub:'all',st:same?ui.st:'all'});render();if(!same)scrollTo(0,0);return}
   if(d.topcat!==undefined){ui.topCat=d.topcat||null;render();$('.lt.on')?.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'});return}
   if(d.themeSet){setTheme(d.themeSet);document.querySelectorAll('[data-theme-set]').forEach(b=>{const on=b.dataset.themeSet===d.themeSet;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)});const tw=$('#tsw');if(tw)tw.outerHTML=themePill();return}

@@ -38,3 +38,8 @@ npm run emulators      # in another terminal, then: npx playwright test --projec
 npm run build          # rebuild docs/js/vendor/firebase.js after changing src/firebase-entry.js
 ```
 Decisions made for v1: new accounts start with the four default lists and no items; the Login sessions screen shows only this device (no paid Firebase plan needed).
+
+## Invite kit and installers
+- **Invite page:** `https://emmymc.github.io/WishList/invite/` shows the right steps for the visitor's device (iPhone/iPad, Android, Mac, Windows), in English or Spanish.
+- **Invite images:** `docs/invite/card.png` (English), `docs/invite/card-es.png` (Spanish), `docs/invite/preview.jpg` (link preview). Remake them with `node scripts/make-invite-images.mjs`.
+- **Installers:** `desktop/` (Mac and Windows, Electron) and `android/` (APK). The **Apps** workflow in GitHub Actions builds them for free and publishes them under Releases. They open the published web app, so they update themselves.

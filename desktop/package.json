@@ -1,0 +1,82 @@
+{
+  "name": "m-wishlist",
+  "productName": "M Wishlist",
+  "version": "1.0.0",
+  "description": "M Wishlist for desktop",
+  "author": "emmymc",
+  "homepage": "https://emmymc.github.io/WishList/",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "icono": "node -e \"require('fs').mkdirSync('build',{recursive:true});require('fs').copyFileSync('../docs/icons/icon-1024.png','build/icon.png');require('fs').copyFileSync('../docs/icons/icon-512.png','icon.png')\"",
+    "mac": "npm run icono && electron-builder --mac --publish never",
+    "win": "npm run icono && electron-builder --win --publish never",
+    "linux": "npm run icono && electron-builder --linux --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.emmymc.wishlist",
+    "productName": "M Wishlist",
+    "copyright": "emmymc",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "offline.html",
+      "icon.png"
+    ],
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "category": "public.app-category.lifestyle",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "artifactName": "M-Wishlist-Mac.${ext}"
+    },
+    "dmg": {
+      "title": "M Wishlist"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "artifactName": "M-Wishlist-Windows.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "M Wishlist"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Utility",
+      "artifactName": "M-Wishlist-Linux.${ext}"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/emmymc/WishList.git"
+  }
+}

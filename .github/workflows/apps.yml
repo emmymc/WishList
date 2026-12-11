@@ -1,0 +1,127 @@
+# Builds the M Wishlist installers for free (Mac, Windows and Android) and publishes them under "Releases".
+# Runs when something in desktop/ or android/ changes, or when you press "Run workflow" in the Actions tab.
+name: Apps
+
+on:
+  push:
+    paths:
+      - 'desktop/**'
+      - 'android/**'
+      - '.github/workflows/apps.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            target: mac
+          - os: windows-latest
+            target: win
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - run: npm run ${{ matrix.target }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-${{ matrix.target }}
+          path: |
+            desktop/dist/*.dmg
+            desktop/dist/*.exe
+          if-no-files-found: error
+
+  android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      # Signing key: if you save the secrets ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD
+      # (alias "wishlist"), new versions install over the old one.
+      # Without them a new key is made on every build.
+      - name: Signing key
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KSPASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > firma.jks
+            echo "FIRMA_CLAVE=$KSPASS" >> "$GITHUB_ENV"
+          else
+            KEY=$(openssl rand -hex 16)
+            keytool -genkeypair -keystore firma.jks -storepass "$KEY" -keypass "$KEY" -alias wishlist \
+              -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=M Wishlist emmymc"
+            echo "::add-mask::$KEY"
+            echo "FIRMA_CLAVE=$KEY" >> "$GITHUB_ENV"
+          fi
+      - name: Build APK
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          export VERSION_NAME=$(node -p "require('../desktop/package.json').version")
+          gradle assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk ../M-Wishlist-Android.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-android
+          path: M-Wishlist-Android.apk
+          if-no-files-found: error
+
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: [desktop, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: echo "version=$(node -p "require('./desktop/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          path: installers
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.v.outputs.version }}
+          name: M Wishlist ${{ steps.v.outputs.version }}
+          make_latest: true
+          files: installers/*
+          body: |
+            **Mac:** download `M-Wishlist-Mac.dmg`, open it and drag M Wishlist to Applications. The first time, macOS says it can't verify it: go to System Settings → Privacy & Security → **Open Anyway**.
+
+            **Windows:** download `M-Wishlist-Windows.exe` and open it. If the blue SmartScreen warning appears: **More info** → **Run anyway**.
+
+            **Android:** download `M-Wishlist-Android.apk` on your phone and open it. Android will ask you to allow installing apps from that source (your browser or Files): turn it on and tap **Install**.
+
+            **iPhone / iPad:** open https://emmymc.github.io/WishList/ in Safari, tap **Share** and choose **Add to Home Screen**.
+
+            The apps update themselves with every change to the web version; no need to download them again.
+
+            ---
+
+            **Mac:** descarga `M-Wishlist-Mac.dmg`, ábrelo y arrastra M Wishlist a Aplicaciones. La primera vez, macOS dice que no puede verificarla: ve a Configuración del Sistema → Privacidad y seguridad → **Abrir de todas formas**.
+
+            **Windows:** descarga `M-Wishlist-Windows.exe` y ábrelo. Si sale el aviso azul de SmartScreen: **Más información** → **Ejecutar de todas formas**.
+
+            **Android:** descarga `M-Wishlist-Android.apk` en el teléfono y ábrelo. Android te pedirá permitir instalar apps de esa fuente: actívalo y toca **Instalar**.
+
+            **iPhone / iPad:** abre https://emmymc.github.io/WishList/ en Safari, toca **Compartir** y elige **Agregar a pantalla de inicio**.

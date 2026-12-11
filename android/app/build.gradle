@@ -1,0 +1,30 @@
+plugins { id 'com.android.application' }
+
+android {
+  namespace 'com.emmymc.wishlist'
+  compileSdk 34
+  defaultConfig {
+    applicationId 'com.emmymc.wishlist'
+    minSdk 24
+    targetSdk 34
+    versionCode((System.getenv('VERSION_CODE') ?: '1') as int)
+    versionName(System.getenv('VERSION_NAME') ?: '1.0.0')
+  }
+  // la llave de firma la pone GitHub Actions (ver .github/workflows/apps.yml)
+  signingConfigs {
+    release {
+      storeFile file('../firma.jks')
+      storePassword System.getenv('FIRMA_CLAVE')
+      keyAlias 'wishlist'
+      keyPassword System.getenv('FIRMA_CLAVE')
+    }
+  }
+  buildTypes {
+    release { minifyEnabled false; signingConfig signingConfigs.release }
+  }
+  compileOptions {
+    sourceCompatibility JavaVersion.VERSION_17
+    targetCompatibility JavaVersion.VERSION_17
+  }
+}
+

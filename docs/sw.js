@@ -1,11 +1,11 @@
 // Offline support. App files: try the network first (so updates show up right away),
 // fall back to the saved copy when offline. Photos: use the saved copy first.
-const CACHE = 'shoplists-v1';
+const CACHE = 'shoplists-v2';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'css/fonts.css',
   'js/app.js', 'js/store.js', 'js/store-local.js', 'js/store-firebase.js', 'js/defaults.js',
   'js/firebase-config.js', 'js/vendor/firebase.js',
-  'icons/icon-rounded-256.png', 'icons/favicon-64.png', 'icons/icon-192.png',
+  'invite/index.html', 'icons/icon-rounded-256.png', 'icons/favicon-64.png', 'icons/icon-192.png',
   'fonts/manrope-latin-300-normal.woff2', 'fonts/manrope-latin-400-normal.woff2', 'fonts/manrope-latin-500-normal.woff2',
   'fonts/manrope-latin-600-normal.woff2', 'fonts/manrope-latin-700-normal.woff2', 'fonts/manrope-latin-800-normal.woff2'
 ];
