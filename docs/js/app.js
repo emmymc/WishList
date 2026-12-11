@@ -266,7 +266,7 @@ function tswPick(k){const w=$('#tsw'),tr=w.querySelector('.ttrack'),P=+tr.style.
 function render(){
   const out=!me;$('.tabbar').hidden=out||!S;
   if(out&&authKnown){app.innerHTML=vWelcome();return}
-  if(!S){app.innerHTML='<div class="loading" role="status"><img src="icons/icon-rounded-256.png" alt="" width="56" height="56"><span>Loading your lists…</span></div>';return}
+  if(!S){app.innerHTML=`<div class="loading" role="status"><img src="icons/icon-rounded-256.png" alt="" width="56" height="56"><span>${me?'Loading your lists…':''}</span></div>`;return}
   const v={home:vHome,cat:vHome,recur:vRecur,cats:vCats,top:vTop,profile:vProfile}[ui.view];
   app.innerHTML=v();
   document.querySelectorAll('.tab[data-nav]').forEach(t=>t.classList.toggle('on',t.dataset.nav===ui.view||(ui.view==='recur'&&t.dataset.nav==='cats')));
