@@ -1,0 +1,243 @@
+// End-to-end tests in demo mode (no Firebase needed). Run: npm test
+import { test, expect } from '@playwright/test';
+
+const PHOTO = new URL('./photo.png', import.meta.url).pathname;
+
+async function signUp(page, name = 'Mereysa', email = 'me@example.com', pw = 'secret1') {
+  await page.goto('/');
+  await page.click('[data-auth=signup]');
+  await page.fill('#authF input[name=name]', name);
+  await page.fill('#authF input[name=email]', email);
+  await page.fill('#authF input[name=password]', pw);
+  await page.click('#authF .wbtn');
+  await expect(page.locator('.greet')).toContainText(name);
+}
+
+async function addItem(page, { name, price = '', list, photo = false, bought = false, recurring = false, tags = [] }) {
+  await page.click('.tabbar .tab.add');
+  const f = page.locator('#itemF');
+  await expect(f).toBeVisible();
+  if (photo) { await page.setInputFiles('#imgIn', PHOTO); await expect(page.locator('#drop img')).toBeVisible() }
+  await f.locator('input[name=name]').fill(name);
+  if (price) await f.locator('input[name=price]').fill(String(price));
+  if (list) await page.selectOption('#catSel', { label: list });
+  if (bought) await f.locator('label.sw:has(#boughtSw)').click();
+  if (recurring) await f.locator('label.sw:has(input[name=recurring])').click();
+  for (const t of tags) { await page.fill('#tagIn', t); await page.press('#tagIn', 'Enter') }
+  await f.locator('.btn.primary').click();
+}
+
+const closeSheet = page => page.keyboard.press('Escape');
+
+test('new account starts with the four lists and no items', async ({ page }) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  await signUp(page);
+  await expect(page.locator('.ltiles .lt b')).toHaveText(['All items', 'Makeup', 'Skincare', 'Clothes', 'Gym stuff', 'New list']);
+  await expect(page.locator('.grid .tile')).toHaveCount(0);
+  await expect(page.locator('text=Sample items')).toHaveCount(0);
+  await page.click('.lt[data-cat]:has-text("Clothes")');
+  await expect(page.locator('.stabs button')).toHaveText(['All', 'Tops', 'Bottoms', 'Dresses', 'Shoes', 'Accessories', '+ Subcategory']);
+  expect(errors).toEqual([]);
+});
+
+test('add, buy, rate, edit and delete an item', async ({ page }) => {
+  await signUp(page);
+  await addItem(page, { name: 'Niacinamide serum', price: 29, list: 'Skincare', photo: true, tags: ['Holy Grail'] });
+  const tile = page.locator('.grid .tile', { hasText: 'Niacinamide serum' });
+  await expect(tile).toBeVisible();
+  await expect(tile.locator('img')).toBeVisible();
+  await expect(tile).toContainText('$29');
+
+  await tile.click();
+  await expect(page.locator('.htags')).toContainText('#holy-grail');
+  await page.click('[data-act=bought]');
+  await page.click('[data-star="5"]');
+  await expect(page.locator('.stars button.on')).toHaveCount(5);
+  await closeSheet(page);
+
+  await page.click('.tab[data-nav=top]');
+  await expect(page.locator('.tgroup h3').first()).toContainText('Loved');
+  await expect(page.locator('.grid .tile')).toContainText('★ 5');
+
+  await page.click('.tab[data-nav=home]');
+  await page.click('.mseg [data-f="st:bought"]');
+  await page.locator('.grid .tile').first().click();
+  await page.click('.actions [data-act=edit]:has-text("Edit")');
+  await page.locator('#itemF input[name=name]').fill('Niacinamide 10% serum');
+  await page.click('#itemF .btn.primary');
+  await expect(page.locator('.d-name')).toHaveText('Niacinamide 10% serum');
+  await page.click('[data-act=del]');
+  await page.click('[data-act=del]');
+  await expect(page.locator('.grid .tile')).toHaveCount(0);
+
+  // survives a reload (saved, not just in memory)
+  await addItem(page, { name: 'Grip socks', price: 16, list: 'Gym stuff' });
+  await page.reload();
+  await expect(page.locator('.grid .tile', { hasText: 'Grip socks' })).toBeVisible();
+});
+
+test('recurring purchases fill themselves and can be restocked', async ({ page }) => {
+  await signUp(page);
+  await addItem(page, { name: 'Gentle cleanser', price: 18, list: 'Skincare', recurring: true });
+  await addItem(page, { name: 'Mascara', price: 26, list: 'Makeup', recurring: true, bought: true });
+  await closeSheet(page);
+  await page.click('.tab[data-nav=cats]');
+  await expect(page.locator('.rcard')).toContainText('2 items');
+  await page.click('.rcard');
+  await expect(page.locator('.tgroup h3')).toContainText(['To restock', 'In stock']);
+  await page.click('[data-restock]');
+  await expect(page.locator('.tgroup h3')).toHaveText(['To restock2']);
+});
+
+test('lists and subcategories can be created, renamed and deleted', async ({ page }) => {
+  await signUp(page);
+  await page.click('.lt.new');
+  await page.fill('[data-newcat] input', 'Fragrance');
+  await page.click('[data-newcat] .btn');
+  await page.fill('[data-newsub] input', 'Perfume');
+  await page.click('[data-newsub] .btn');
+  await page.fill('[data-newsub] input', 'perfume');
+  await page.click('[data-newsub] .btn');
+  await expect(page.locator('#toast')).toContainText('already exists');
+  await page.locator('[data-rename]').fill('Fragrances');
+  await page.locator('[data-rename]').blur();
+  await closeSheet(page);
+  await expect(page.locator('.stabs')).toContainText('Perfume');
+  await expect(page.locator('.lt.on b')).toHaveText('Fragrances');
+  await addItem(page, { name: 'Eau de parfum', list: 'Fragrances' });
+  await page.reload();
+  await page.click('[data-act=manage]');
+  await page.click('[data-act=opencat]:has-text("Fragrances")');
+  await page.click('[data-act=delcat]');
+  await expect(page.locator('[data-act=delcat]')).toContainText('deletes 1 items');
+  await page.click('[data-act=delcat]');
+  await expect(page.locator('.lt b')).not.toContainText(['Fragrances']);
+  await expect(page.locator('.lt:has-text("All items") span').last()).toHaveText('0 items');
+});
+
+test('typed text is shown as text, never run as code', async ({ page }) => {
+  let alerted = false; page.on('dialog', d => { alerted = true; d.dismiss() });
+  await signUp(page, '<b>X</b>');
+  await expect(page.locator('.greet b')).toHaveText('<b>X</b>');
+  await addItem(page, { name: '<img src=x onerror=alert(1)>' });
+  await expect(page.locator('.grid .tile b')).toHaveText('<img src=x onerror=alert(1)>');
+  expect(alerted).toBe(false);
+});
+
+test('log in, wrong password, forgot password, sign out', async ({ page }) => {
+  await signUp(page);
+  await page.click('.tab[data-nav=profile]');
+  await page.click('[data-act=account]');
+  await page.click('[data-act=signout]');
+  await page.click('[data-act=signout]');
+  await expect(page.locator('#authF')).toBeVisible();
+  await expect(page.locator('.tabbar')).toBeHidden();
+
+  await page.fill('#authF input[name=email]', 'me@example.com');
+  await page.fill('#authF input[name=password]', 'wrong-pw');
+  await page.click('#authF .wbtn');
+  await expect(page.locator('.w-err')).toHaveText("That email and password don't match.");
+
+  await page.click('[data-auth=reset]');
+  await page.fill('#authF input[name=email]', 'me@example.com');
+  await page.click('#authF .wbtn');
+  await expect(page.locator('#toast')).toContainText('reset link');
+
+  await page.fill('#authF input[name=email]', 'me@example.com');
+  await page.fill('#authF input[name=password]', 'secret1');
+  await page.click('#authF .wbtn');
+  await expect(page.locator('.greet')).toContainText('Mereysa');
+});
+
+test('account: change password, change email, delete account', async ({ page }) => {
+  await signUp(page);
+  await page.click('.tab[data-nav=profile]');
+  await page.click('[data-act=account]');
+  await page.click('[data-act=acc-pass]');
+  await page.fill('#passF input[name=cur]', 'secret1');
+  await page.fill('#passF input[name=n1]', 'newpass1');
+  await page.fill('#passF input[name=n2]', 'newpass2');
+  await page.click('#passF .btn.primary');
+  await expect(page.locator('#passErr')).toHaveText("The new passwords don't match.");
+  await page.fill('#passF input[name=cur]', 'nope123');
+  await page.fill('#passF input[name=n2]', 'newpass1');
+  await page.click('#passF .btn.primary');
+  await expect(page.locator('#passErr')).toHaveText("That password isn't right.");
+  await page.fill('#passF input[name=cur]', 'secret1');
+  await page.click('#passF .btn.primary');
+  await expect(page.locator('#toast')).toHaveText('Password updated');
+
+  await page.click('[data-act=acc-email]');
+  await page.fill('#emailF input[name=email]', 'new@example.com');
+  await page.fill('#emailF input[name=pw]', 'newpass1');
+  await page.click('#emailF .btn.primary');
+  await expect(page.locator('[data-act=acc-email]')).toContainText('new@example.com');
+
+  await page.click('[data-act=acc-delete]');
+  await page.click('[data-act=acc-delete]');
+  await expect(page.locator('#authF[data-mode=signup]')).toBeVisible();
+  await page.click('[data-auth=login]');
+  await page.fill('#authF input[name=email]', 'new@example.com');
+  await page.fill('#authF input[name=password]', 'newpass1');
+  await page.click('#authF .wbtn');
+  await expect(page.locator('.w-err')).toBeVisible();
+});
+
+test('profile, currency, budget and theme are saved', async ({ page }) => {
+  await signUp(page);
+  await page.click('.tab[data-nav=profile]');
+  await page.fill('#pf input[name=tagline]', 'Curating slowly, buying well.');
+  await page.click('#pf .btn.primary');
+  await page.click('[data-act=currency]');
+  await page.fill('#curQ', 'DOP');
+  await page.click('[data-cur=DOP]');
+  await page.locator('label.sw:has(#budTog)').click();
+  await page.fill('[data-bud=total]', '400');
+  await page.locator('[data-bud=total]').blur();
+  await page.click('.mseg.theme [data-theme-set=dark]');
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');
+  await page.setInputFiles('#avIn', PHOTO);
+  await expect(page.locator('.avatar img')).toBeVisible();
+
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');
+  await expect(page.locator('.h-sub')).toHaveText('Curating slowly, buying well.');
+  await expect(page.locator('.c-amt')).toHaveText('RD$0');
+  await expect(page.locator('.c-lbl')).toContainText('of RD$400');
+  await expect(page.locator('.hpanel .av img')).toBeVisible();
+
+  // header wheel switch back to light
+  await page.click('#tsw button.on');
+  await expect(page.locator('#tsw')).toHaveClass(/open/);
+  await page.click('#tsw button[data-tq="7"]');
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'light');
+});
+
+test('search by words and #tags, filter sheet', async ({ page }) => {
+  await signUp(page);
+  await addItem(page, { name: 'Linen shirt', list: 'Clothes', tags: ['summer'] });
+  await addItem(page, { name: 'Lip balm', list: 'Makeup', tags: ['everyday'] });
+  await page.click('[data-act=search]');
+  await page.fill('#q', '#sum');
+  await expect(page.locator('.grid .tile')).toHaveCount(1);
+  await page.fill('#q', 'lip');
+  await expect(page.locator('.grid .tile b')).toHaveText(['Lip balm']);
+  await page.click('[data-act=search]');
+  await page.click('[data-act=filters]');
+  await page.click('[data-sort=name]');
+  await page.click('.sheet [data-close].btn');
+  await expect(page.locator('.listbar .badge')).toHaveText('1');
+});
+
+test('screenshot of each main screen', async ({ page }, info) => {
+  await signUp(page);
+  await addItem(page, { name: 'Skin tint SPF 30', price: 38, list: 'Makeup', photo: true });
+  await addItem(page, { name: 'Linen shirt', price: 78, list: 'Clothes' });
+  for (const v of ['home', 'cats', 'top', 'profile']) {
+    await page.click(`.tab[data-nav=${v}]`);
+    await page.screenshot({ path: `test-results/shots/${info.project.name}-${v}.png` });
+  }
+  await page.click('[data-act=account]');
+  await page.click('[data-act=signout]'); await page.click('[data-act=signout]');
+  await page.screenshot({ path: `test-results/shots/${info.project.name}-welcome.png` });
+});
