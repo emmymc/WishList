@@ -540,7 +540,7 @@ function authMsg(e,ctx){
   return ({'auth/invalid-email':"That email doesn't look right.",'auth/email-already-in-use':'There is already an account with that email. Try logging in.',
     'auth/weak-password':'Use at least 6 characters.','auth/missing-password':'Enter your password.','auth/too-many-requests':'Too many tries. Wait a moment and try again.',
     'auth/network-request-failed':'No connection. Check your internet and try again.','auth/requires-recent-login':'For your security, enter your password again.',
-    'auth/operation-not-allowed':'Email log-in is not turned on yet in Firebase.','storage/quota-exceeded':'This browser is out of space. Try smaller photos.'})[c]||'Something went wrong. Please try again.';
+    'auth/operation-not-allowed':'Email log-in is not turned on yet in Firebase.','auth/configuration-not-found':'Log-in is not set up yet in Firebase.','storage/quota-exceeded':'This browser is out of space. Try smaller photos.'})[c]||'Something went wrong. Please try again.';
 }
 function busy(btn,label){const old=btn.textContent;btn.disabled=true;btn.textContent=label;return()=>{btn.disabled=false;btn.textContent=old}}
 function showErr(el,msg){if(!el)return toast(msg,true);el.textContent=msg;el.hidden=false;el.classList.add('err')}
