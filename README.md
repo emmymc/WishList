@@ -1,4 +1,4 @@
-# Mereysa — shopping lists
+# M Wishlist
 
 Lists for makeup, skincare, clothes and more. Check things off, then rate what you loved.
 
