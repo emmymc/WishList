@@ -280,8 +280,8 @@ function rerenderGrid(){
 
 /* sheets */
 let kind='';
-function open(html,k=''){kind=k;sb.innerHTML=html;sheet.hidden=false;sb.scrollTop=0;document.body.style.overflow='hidden'}
-function hide(){kind='';sheet.hidden=true;sb.innerHTML='';document.body.style.overflow='';sb.style.transform='';sb.style.transition='';sheet.querySelector('.scrim').style.opacity='';clearTimeout(hintT)}
+function open(html,k=''){const was=!sheet.hidden;kind=k;sb.innerHTML=html;sheet.hidden=false;sb.scrollTop=0;if(!was){sb.classList.remove('settled');clearTimeout(open.t);open.t=setTimeout(()=>sb.classList.add('settled'),320)}document.body.style.overflow='hidden'}
+function hide(){kind='';sheet.hidden=true;sb.innerHTML='';document.body.style.overflow='';sb.style.transform='';sb.style.transition='';sheet.querySelector('.scrim').style.opacity='';clearTimeout(hintT);sb.classList.remove('settled','nudge')}
 function close(){hide();render()}
 const head=t=>`<div class="sh-head"><h3>${t}</h3><button class="icon-btn" data-close aria-label="Close">${ic.x}</button></div>`;
 function menu(){
@@ -640,42 +640,52 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
 /* ---------- swipe down to close a panel (phones and tablets) ---------- */
 let drag=null,hintT=0;
 const scrimEl=()=>sheet.querySelector('.scrim');
+const EASE='cubic-bezier(.65,0,.35,1)';
+function dropHint(){const h=sb.querySelector('.swhint');if(!h)return;clearTimeout(hintT);sb.classList.remove('nudge');h.classList.add('out');setTimeout(()=>h.remove(),400)}
 sb.addEventListener('touchstart',e=>{
-  if(e.touches.length!==1||sb.scrollTop>0||e.target.closest('input,textarea,select,.stars,.trow,.tagbox'))return;
-  drag={y:e.touches[0].clientY,x:e.touches[0].clientX,t:Date.now(),dy:0,on:false};
+  dropHint();
+  if(e.touches.length!==1||sb.scrollTop>0||e.target.closest('input,textarea,select,.trow,.tagbox'))return;
+  drag={y:e.touches[0].clientY,x:e.touches[0].clientX,t:Date.now(),dy:0,on:false,last:e.touches[0].clientY,lt:Date.now(),v:0};
 },{passive:true});
 sb.addEventListener('touchmove',e=>{
   if(!drag)return;
-  const dy=e.touches[0].clientY-drag.y,dx=e.touches[0].clientX-drag.x;
-  if(!drag.on){if(Math.abs(dx)>Math.abs(dy)||dy<=6||sb.scrollTop>0){if(Math.abs(dx)>10||dy<-6)drag=null;return}drag.on=true;sb.classList.add('dragging');document.querySelector('.swhint')?.remove()}
+  const y=e.touches[0].clientY,dy=y-drag.y,dx=e.touches[0].clientX-drag.x;
+  if(!drag.on){
+    // decide on the very first movement, before the phone starts its own scroll/bounce
+    if(dy<0||sb.scrollTop>0||Math.abs(dx)>Math.abs(dy)){drag=null;return}
+    drag.on=true;sb.style.transition='none';scrimEl().style.transition='none';
+  }
   e.preventDefault();
-  drag.dy=Math.max(0,dy);sb.style.transition='none';sb.style.transform=`translateY(${drag.dy}px)`;
+  const now=Date.now();drag.v=(y-drag.last)/Math.max(1,now-drag.lt);drag.last=y;drag.lt=now;
+  drag.dy=Math.max(0,dy);
+  sb.style.transform=`translate3d(0,${drag.dy}px,0)`;
   scrimEl().style.opacity=String(Math.max(0,1-drag.dy/(sb.offsetHeight||600)));
 },{passive:false});
 function endDrag(){
-  if(!drag)return;const d=drag;drag=null;sb.classList.remove('dragging');if(!d.on)return;
-  const v=d.dy/Math.max(1,Date.now()-d.t),ease='cubic-bezier(.65,0,.35,1)';
-  if(d.dy>Math.min(140,sb.offsetHeight*.25)||v>.6){
-    sb.style.transition=`transform .32s ${ease}`;sb.style.transform='translateY(100%)';
-    scrimEl().style.transition=`opacity .32s ${ease}`;scrimEl().style.opacity='0';
-    setTimeout(()=>{scrimEl().style.transition='';close()},300);
+  if(!drag)return;const d=drag;drag=null;if(!d.on)return;
+  // closes once pulled down "enough" (a fifth of the card, at most 120px) or flicked down
+  const enough=d.dy>Math.min(120,sb.offsetHeight*.2)||(d.v>.45&&d.dy>30);
+  if(enough){
+    sb.style.transition=`transform .3s ${EASE}`;sb.style.transform='translate3d(0,110%,0)';
+    scrimEl().style.transition=`opacity .3s ${EASE}`;scrimEl().style.opacity='0';
+    setTimeout(()=>{scrimEl().style.transition='';close()},290);
   }else{
-    sb.style.transition=`transform .4s ${ease}`;sb.style.transform='';
-    scrimEl().style.transition=`opacity .4s ${ease}`;scrimEl().style.opacity='';
-    setTimeout(()=>{sb.style.transition='';scrimEl().style.transition=''},420);
+    sb.style.transition=`transform .35s ${EASE}`;sb.style.transform='';
+    scrimEl().style.transition=`opacity .35s ${EASE}`;scrimEl().style.opacity='';
+    setTimeout(()=>{sb.style.transition='';scrimEl().style.transition=''},360);
   }
 }
 sb.addEventListener('touchend',endDrag);sb.addEventListener('touchcancel',endDrag);
 
 // One-time hint, shown the first time an item is opened on a touch device after this update.
+const HAND='<svg viewBox="0 0 24 24"><path d="M22 14a8 8 0 0 1-8 8"/><path d="M18 11v-1a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v1"/><path d="M10 9.5V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v10"/><path d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>';
 function swipeHint(){
-  let seen=true;try{seen=!!localStorage.getItem('mw.swipeHint')}catch(e){}
+  let seen=true;try{seen=!!localStorage.getItem('mw.swipeHint2')}catch(e){}
   if(seen||!matchMedia('(pointer:coarse)').matches)return;
-  try{localStorage.setItem('mw.swipeHint','1')}catch(e){}
-  sb.insertAdjacentHTML('afterbegin',`<div class="swhint" role="status"><span class="swa"><svg viewBox="0 0 24 24"><path d="M12 5v13M6 12l6 6 6-6"/></svg></span>Swipe down to close</div>`);
-  sb.classList.add('nudge');
-  hintT=setTimeout(()=>{sb.classList.remove('nudge');const h=sb.querySelector('.swhint');if(h){h.classList.add('out');setTimeout(()=>h.remove(),500)}},3600);
+  try{localStorage.setItem('mw.swipeHint2','1')}catch(e){}
+  sb.insertAdjacentHTML('afterbegin',`<div class="swhint" role="status"><div class="swbox"><span class="swtrack"><i class="swtrail"></i><span class="swhand">${HAND}</span></span><b>Swipe down to close</b><small>Pull the card down to go back</small></div></div>`);
+  setTimeout(()=>{if(sb.querySelector('.swhint'))sb.classList.add('nudge')},500);
+  hintT=setTimeout(dropHint,5200);
 }
-
 // Profile photo: bound to the input itself so it still works if the page redraws while the photo picker is open.
 function bindAvatar(){const av=$('#avIn');if(av)av.onchange=()=>{const t=av;if(t.files[0])resize(t.files[0],400,async u=>{const old=S.profile.avatar;S.profile.avatar=u;render();try{const r=await store.uploadPhoto('avatar','',u);S.profile.avatar=r.url;store.saveProfile({avatar:r.url});toast('Photo updated')}catch(e){console.error(e);S.profile.avatar=old;render();toast("Couldn't upload the photo. Check your connection and try again.",true)}});}}

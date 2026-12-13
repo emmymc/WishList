@@ -248,7 +248,8 @@ test('swipe down closes an item, and the hint shows only the first time', async 
   await addItem(page, { name: 'Lip balm', list: 'Makeup' });
   await page.locator('.grid .tile').first().click();
   await expect(page.locator('.swhint')).toBeVisible();
-  await expect(page.locator('.swhint')).toHaveText('Swipe down to close');
+  await expect(page.locator('.swhint')).toContainText('Swipe down to close');
+  await expect(page.locator('.swhand svg')).toBeVisible();
   const box = await page.locator('#sheetBody').boundingBox();
   const cdp = await page.context().newCDPSession(page);
   const x = box.x + box.width / 2, y0 = box.y + 60;
