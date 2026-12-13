@@ -271,6 +271,7 @@ function render(){
   app.innerHTML=v();
   document.querySelectorAll('.tab[data-nav]').forEach(t=>t.classList.toggle('on',t.dataset.nav===ui.view||(ui.view==='recur'&&t.dataset.nav==='cats')));
   if(ui.focusQ){ui.focusQ=false;$('#q')?.focus()}
+  bindAvatar();
 }
 function rerenderGrid(){
   const gw=$('#gw');if(!gw)return render();
@@ -279,8 +280,8 @@ function rerenderGrid(){
 
 /* sheets */
 let kind='';
-function open(html,k=''){kind=k;sb.innerHTML=html;sheet.hidden=false;document.body.style.overflow='hidden'}
-function hide(){kind='';sheet.hidden=true;sb.innerHTML='';document.body.style.overflow=''}
+function open(html,k=''){kind=k;sb.innerHTML=html;sheet.hidden=false;sb.scrollTop=0;document.body.style.overflow='hidden'}
+function hide(){kind='';sheet.hidden=true;sb.innerHTML='';document.body.style.overflow='';sb.style.transform='';sb.style.transition='';sheet.querySelector('.scrim').style.opacity='';clearTimeout(hintT)}
 function close(){hide();render()}
 const head=t=>`<div class="sh-head"><h3>${t}</h3><button class="icon-btn" data-close aria-label="Close">${ic.x}</button></div>`;
 function menu(){
@@ -315,6 +316,7 @@ function detail(id){
   ${it.bought&&it.recurring?`<button class="btn acc wide" data-act="again">${ic.rec} Add back to list</button>`:`<button class="btn ${it.bought?'ghost':'primary'} wide" data-act="bought">${it.bought?'Mark as not bought':ic.check+' Mark as bought'}</button>`}
   <div class="actions">${it.link?`<a class="btn ghost sm" href="${esc(safeUrl(it.link))}" target="_blank" rel="noopener">${ic.link} Open link</a>`:`<button class="btn ghost sm" data-act="edit">${ic.link} Add link</button>`}<button class="btn ghost sm" data-act="edit">${ic.edit} Edit</button></div>
   <button class="btn danger wide" style="margin-top:8px" data-act="del">Delete item</button></div>`);
+  swipeHint();
 }
 const safeUrl=u=>/^https?:\/\//i.test(u)?u:'https://'+u;
 function form(it,preCat,preset={}){
@@ -510,7 +512,6 @@ document.addEventListener('change',e=>{
   if(t.id==='imgIn'&&t.files[0])resize(t.files[0],800,u=>{formImg=u;const d=$('#drop');d.querySelector('span')?.remove();d.querySelector('img')?.remove();d.insertAdjacentHTML('afterbegin',`<img src="${u}" alt="">`)});
   if(t.id==='budTog'){S.profile.budgetOn=t.checked;store.saveProfile({budgetOn:t.checked});render();toast(t.checked?'Budgeting is on':'Budgeting is off')}
   if(t.dataset.bud){const v=parseFloat(t.value)||0;if(t.dataset.bud==='total'){S.profile.budget=v;store.saveProfile({budget:v})}else{const c=catOf(t.dataset.bud);if(c){c.budget=v;store.saveList(c)}}render();toast('Budget saved')}
-  if(t.id==='avIn'&&t.files[0])resize(t.files[0],400,async u=>{const old=S.profile.avatar;S.profile.avatar=u;render();try{const r=await store.uploadPhoto('avatar','',u);S.profile.avatar=r.url;store.saveProfile({avatar:r.url});toast('Photo updated')}catch(e){console.error(e);S.profile.avatar=old;render();toast("Couldn't upload the photo. Check your connection and try again.",true)}});
 });
 document.addEventListener('submit',e=>{
   e.preventDefault();const f=e.target,fd=new FormData(f);
@@ -635,3 +636,46 @@ store.onAuth(u=>{
 
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 
+
+/* ---------- swipe down to close a panel (phones and tablets) ---------- */
+let drag=null,hintT=0;
+const scrimEl=()=>sheet.querySelector('.scrim');
+sb.addEventListener('touchstart',e=>{
+  if(e.touches.length!==1||sb.scrollTop>0||e.target.closest('input,textarea,select,.stars,.trow,.tagbox'))return;
+  drag={y:e.touches[0].clientY,x:e.touches[0].clientX,t:Date.now(),dy:0,on:false};
+},{passive:true});
+sb.addEventListener('touchmove',e=>{
+  if(!drag)return;
+  const dy=e.touches[0].clientY-drag.y,dx=e.touches[0].clientX-drag.x;
+  if(!drag.on){if(Math.abs(dx)>Math.abs(dy)||dy<=6||sb.scrollTop>0){if(Math.abs(dx)>10||dy<-6)drag=null;return}drag.on=true;sb.classList.add('dragging');document.querySelector('.swhint')?.remove()}
+  e.preventDefault();
+  drag.dy=Math.max(0,dy);sb.style.transition='none';sb.style.transform=`translateY(${drag.dy}px)`;
+  scrimEl().style.opacity=String(Math.max(0,1-drag.dy/(sb.offsetHeight||600)));
+},{passive:false});
+function endDrag(){
+  if(!drag)return;const d=drag;drag=null;sb.classList.remove('dragging');if(!d.on)return;
+  const v=d.dy/Math.max(1,Date.now()-d.t),ease='cubic-bezier(.65,0,.35,1)';
+  if(d.dy>Math.min(140,sb.offsetHeight*.25)||v>.6){
+    sb.style.transition=`transform .32s ${ease}`;sb.style.transform='translateY(100%)';
+    scrimEl().style.transition=`opacity .32s ${ease}`;scrimEl().style.opacity='0';
+    setTimeout(()=>{scrimEl().style.transition='';close()},300);
+  }else{
+    sb.style.transition=`transform .4s ${ease}`;sb.style.transform='';
+    scrimEl().style.transition=`opacity .4s ${ease}`;scrimEl().style.opacity='';
+    setTimeout(()=>{sb.style.transition='';scrimEl().style.transition=''},420);
+  }
+}
+sb.addEventListener('touchend',endDrag);sb.addEventListener('touchcancel',endDrag);
+
+// One-time hint, shown the first time an item is opened on a touch device after this update.
+function swipeHint(){
+  let seen=true;try{seen=!!localStorage.getItem('mw.swipeHint')}catch(e){}
+  if(seen||!matchMedia('(pointer:coarse)').matches)return;
+  try{localStorage.setItem('mw.swipeHint','1')}catch(e){}
+  sb.insertAdjacentHTML('afterbegin',`<div class="swhint" role="status"><span class="swa"><svg viewBox="0 0 24 24"><path d="M12 5v13M6 12l6 6 6-6"/></svg></span>Swipe down to close</div>`);
+  sb.classList.add('nudge');
+  hintT=setTimeout(()=>{sb.classList.remove('nudge');const h=sb.querySelector('.swhint');if(h){h.classList.add('out');setTimeout(()=>h.remove(),500)}},3600);
+}
+
+// Profile photo: bound to the input itself so it still works if the page redraws while the photo picker is open.
+function bindAvatar(){const av=$('#avIn');if(av)av.onchange=()=>{const t=av;if(t.files[0])resize(t.files[0],400,async u=>{const old=S.profile.avatar;S.profile.avatar=u;render();try{const r=await store.uploadPhoto('avatar','',u);S.profile.avatar=r.url;store.saveProfile({avatar:r.url});toast('Photo updated')}catch(e){console.error(e);S.profile.avatar=old;render();toast("Couldn't upload the photo. Check your connection and try again.",true)}});}}

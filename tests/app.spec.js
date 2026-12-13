@@ -241,3 +241,33 @@ test('screenshot of each main screen', async ({ page }, info) => {
   await page.click('[data-act=signout]'); await page.click('[data-act=signout]');
   await page.screenshot({ path: `test-results/shots/${info.project.name}-welcome.png` });
 });
+
+test('swipe down closes an item, and the hint shows only the first time', async ({ page }, info) => {
+  test.skip(!['iphone', 'android'].includes(info.project.name), 'touch devices only');
+  await signUp(page);
+  await addItem(page, { name: 'Lip balm', list: 'Makeup' });
+  await page.locator('.grid .tile').first().click();
+  await expect(page.locator('.swhint')).toBeVisible();
+  await expect(page.locator('.swhint')).toHaveText('Swipe down to close');
+  const box = await page.locator('#sheetBody').boundingBox();
+  const cdp = await page.context().newCDPSession(page);
+  const x = box.x + box.width / 2, y0 = box.y + 60;
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: y0 }] });
+  for (let k = 1; k <= 10; k++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y0 + k * 25 }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(page.locator('#sheet')).toBeHidden();
+  // a short drag springs back instead of closing
+  await page.locator('.grid .tile').first().click();
+  await expect(page.locator('.d-name')).toBeVisible();
+  await expect(page.locator('.swhint')).toHaveCount(0);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: y0 }] });
+  for (let k = 1; k <= 3; k++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y0 + k * 12 }] });
+  await page.waitForTimeout(200);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.waitForTimeout(600);
+  await expect(page.locator('#sheet')).toBeVisible();
+  await page.reload();
+  await page.locator('.grid .tile').first().click();
+  await expect(page.locator('.d-name')).toBeVisible();
+  await expect(page.locator('.swhint')).toHaveCount(0);
+});
