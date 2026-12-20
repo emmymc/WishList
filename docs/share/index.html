@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shared list · M Wishlist</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#33452A">
+<meta property="og:site_name" content="M Wishlist">
+<meta property="og:title" content="A list shared with you · M Wishlist">
+<meta property="og:description" content="Tap to see the list. View only, no account needed.">
+<meta property="og:image" content="https://emmymc.github.io/WishList/invite/preview.jpg">
+<link rel="icon" type="image/png" href="../icons/favicon-64.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="stylesheet" href="../css/fonts.css">
+<link rel="stylesheet" href="../css/app.css">
+<style>
+.viewonly{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-top:2px}
+.viewonly svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2}
+.share-foot{text-align:center;color:var(--mut);font-size:13.5px;margin:28px 0 0}.share-foot a{color:var(--ink);font-weight:700}
+.gone{min-height:70vh;display:grid;place-content:center;justify-items:center;text-align:center;gap:10px;color:var(--mut)}
+.gone h1{font-weight:300;font-size:30px;color:var(--ink);margin:6px 0 0}.gone h1 b{font-weight:700}
+.htags span{display:inline-flex;align-items:center;background:var(--g0);color:var(--forest);border-radius:999px;padding:0 13px;min-height:34px;font-size:13px;font-weight:600}
+.stars span{padding:6px;color:var(--g3)}.stars span svg{width:24px;height:24px}.stars span.on{color:var(--acc)}.stars span.on svg{fill:currentColor}
+.wrap{padding-bottom:48px}
+</style>
+</head>
+<body>
+<main class="wrap" id="app"><div class="loading" role="status"><img src="../icons/icon-rounded-256.png" alt="" width="56" height="56"><span>Opening the list…</span></div></main>
+<div class="sheet-wrap" id="sheet" hidden><div class="scrim" data-close></div><div class="sheet" role="dialog" aria-modal="true" id="sheetBody"></div></div>
+<script type="module" src="share.js"></script>
+</body>
+</html>

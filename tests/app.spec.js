@@ -36,7 +36,7 @@ test('new account starts with the four lists and no items', async ({ page }) => 
   await expect(page.locator('.grid .tile')).toHaveCount(0);
   await expect(page.locator('text=Sample items')).toHaveCount(0);
   await page.click('.lt[data-cat]:has-text("Clothes")');
-  await expect(page.locator('.stabs button')).toHaveText(['All', 'Tops', 'Bottoms', 'Dresses', 'Shoes', 'Accessories', '+ Subcategory']);
+  await expect(page.locator('.stabs button')).toHaveText(['All', 'Tops', 'Bottoms', 'Dresses', 'Shoes', 'Accessories', '+ Subcategory', 'Share']);
   expect(errors).toEqual([]);
 });
 
@@ -271,4 +271,46 @@ test('swipe down closes an item, and the hint shows only the first time', async 
   await page.locator('.grid .tile').first().click();
   await expect(page.locator('.d-name')).toBeVisible();
   await expect(page.locator('.swhint')).toHaveCount(0);
+});
+
+test('gifted items: no price or store needed, shown as Gifted, not counted as spending', async ({ page }) => {
+  await signUp(page);
+  await page.click('.tabbar .tab.add');
+  await page.fill('#itemF input[name=name]', 'Perfume');
+  await page.locator('label.sw:has(#giftSw)').click();
+  await expect(page.locator('#boughtWrap')).toBeHidden();
+  await expect(page.locator('#whereWrap')).toBeHidden();
+  await expect(page.locator('#storeWrap')).toBeHidden();
+  await expect(page.locator('#planWrap')).toBeHidden();
+  await page.fill('#itemF input[name=giftFrom]', 'Mom');
+  await page.click('#itemF .btn.primary');
+  await expect(page.locator('.d-price')).toHaveText('Gifted by Mom');
+  await expect(page.locator('.tags')).toContainText('Gifted');
+  await expect(page.locator('[data-act=bought]')).toHaveCount(0);
+  await expect(page.locator('.stars')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.click('.mseg [data-f="st:bought"]');
+  await expect(page.locator('.grid .tile em')).toHaveText('Gifted');
+  await expect(page.locator('.c-lbl')).toContainText('$0 bought so far');
+  // turning it off brings back the normal fields
+  await page.locator('.grid .tile').first().click();
+  await page.click('.actions [data-act=edit]:has-text("Edit")');
+  await expect(page.locator('#giftSw')).toBeChecked();
+  await page.locator('label.sw:has(#giftSw)').click();
+  await expect(page.locator('#whereWrap')).toBeVisible();
+});
+
+test('what’s new appears once for existing users, never again', async ({ page }) => {
+  await signUp(page);
+  await addItem(page, { name: 'Lip balm', list: 'Makeup' });
+  await page.evaluate(() => localStorage.removeItem('mw.news.2026-12-20'));
+  await page.reload();
+  await expect(page.locator('.news')).toBeVisible();
+  await expect(page.locator('.news')).toContainText('Gifted');
+  await expect(page.locator('.news')).toContainText('Share a list');
+  await page.click('.news [data-close]');
+  await page.reload();
+  await expect(page.locator('.greet')).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(page.locator('.news')).toHaveCount(0);
 });

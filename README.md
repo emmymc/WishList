@@ -27,7 +27,7 @@ The app appears at `https://<github-user>.github.io/<repo>/`.
 1. Firebase console → create project → add a **Web app** → copy its config into `docs/js/firebase-config.js`.
 2. Authentication → Sign-in method → enable **Email/Password**.
 3. Authentication → Settings → Authorized domains → add `<github-user>.github.io`.
-4. Create **Cloud Firestore** and paste the rules from `firebase/firestore.rules`. Photos are saved inside Firestore (resized on the device), so no Cloud Storage or paid plan is needed.
+4. Create **Cloud Firestore** and paste the rules from `firebase/firestore.rules` (update them there whenever this file changes; shared lists need the `shares` part). Photos are saved inside Firestore (resized on the device), so no Cloud Storage or paid plan is needed.
 
 ## For developers
 ```

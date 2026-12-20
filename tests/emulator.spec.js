@@ -132,3 +132,59 @@ test('delete account removes the login and all data', async ({ page }) => {
   const lists = await (await fetch(`${FS}/users/${localId}/lists`, { headers: admin })).json();
   expect(lists.documents || []).toHaveLength(0);
 });
+
+test('share a list by link: view only, live, private notes hidden, can be stopped', async ({ browser }) => {
+  const email = uniq();
+  const owner = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  await signUp(owner, email);
+  await owner.click('.tabbar .tab.add');
+  await owner.fill('#itemF input[name=name]', 'Lip oil');
+  await owner.fill('#itemF input[name=price]', '24');
+  await owner.selectOption('#catSel', { label: 'Makeup' });
+  await owner.fill('#itemF textarea[name=notes]', 'secret note');
+  await owner.click('#itemF .btn.primary');
+  await owner.click('.lt[data-cat]:has-text("Makeup")');
+  await owner.click('.stabs [data-act=share]');
+  await owner.click('[data-act=share-start]');
+  const link = await owner.locator('#shareLink').inputValue({ timeout: 15000 });
+  const token = new URL(link).searchParams.get('id');
+  expect(token).toMatch(/^[a-z0-9]{20,}$/);
+
+  // someone with no account opens the link
+  const guest = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  await guest.goto(`/share/?id=${token}&emulator=1`);
+  await expect(guest.locator('.greet')).toHaveText('Makeup');
+  await expect(guest.locator('.h-sub')).toContainText('Shared by Mereysa');
+  await expect(guest.locator('.grid .tile')).toContainText('Lip oil');
+  await guest.locator('.grid .tile').first().click();
+  await expect(guest.locator('.d-name')).toHaveText('Lip oil');
+  await expect(guest.locator('#sheetBody')).not.toContainText('secret note');
+  await expect(guest.locator('[data-act=edit],[data-act=del],[data-act=bought]')).toHaveCount(0);
+  await guest.keyboard.press('Escape');
+
+  // the copy has no private notes, and nobody but the owner can write to it
+  const SH = `${FS}/shares/${token}/items`;
+  const docs = (await (await fetch(SH, { headers: admin })).json()).documents;
+  expect(JSON.stringify(docs)).not.toContain('secret note');
+  const write = await fetch(`${SH}?documentId=hack`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fields: { name: { stringValue: 'x' } } }) });
+  expect(write.status).toBe(403);
+  const other = await (await fetch(`${AUTH}/accounts:signUp?key=demo-key`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: uniq(), password: 'secret1', returnSecureToken: true }) })).json();
+  const del = await fetch(`${FS}/shares/${token}`, { method: 'DELETE', headers: { Authorization: 'Bearer ' + other.idToken } });
+  expect(del.status).toBe(403);
+  const anonList = await fetch(`${FS}/shares`);
+  expect(anonList.status).toBe(403);
+
+  // changes show up live for the guest
+  await owner.keyboard.press('Escape');
+  await owner.click('.tabbar .tab.add');
+  await owner.fill('#itemF input[name=name]', 'Blush stick');
+  await owner.click('#itemF .btn.primary');
+  await expect(guest.locator('.grid .tile')).toHaveCount(2, { timeout: 10000 });
+
+  // stop sharing: the link stops working
+  await owner.click('.stabs [data-act=share]');
+  await owner.click('[data-act=share-stop]'); await owner.click('[data-act=share-stop]');
+  await expect(guest.locator('.gone')).toContainText('isn’t active', { timeout: 10000 });
+  await guest.reload();
+  await expect(guest.locator('.gone')).toBeVisible({ timeout: 10000 });
+});

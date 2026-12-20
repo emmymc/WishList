@@ -112,3 +112,9 @@ export async function deleteItem(it) { mine().items = mine().items.filter(i => i
 // Photos stay as small JPEG data URLs inside the browser's storage.
 export async function uploadPhoto(kind, id, dataUrl) { return { url: dataUrl, path: '' } }
 export async function deletePhoto() {}
+
+// Sharing needs the online (Firebase) version of the app.
+export const newShareToken = () => newId();
+export async function startShare() { throw authError('share/unavailable') }
+export async function stopShare() {}
+export async function syncShare() {}

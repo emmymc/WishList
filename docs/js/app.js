@@ -16,6 +16,7 @@ moon:'<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 
 auto:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12.5" rx="2"/><path d="M9 20.5h6M12 16.5v4"/></svg>',
 eye:'<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
 chev:'<svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>',
+gift:'<svg viewBox="0 0 24 24"><rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12M12 8S10.5 3.5 8 4.5 9 8 12 8zM12 8s1.5-4.5 4-3.5S15 8 12 8z"/></svg>',
 cam:'<svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>'
 };
 const uid=()=>store.newId();
@@ -49,12 +50,12 @@ function tile(it,o={}){
   return `<button class="tile ${it.bought&&!o.stars&&!o.recur?'is-bought':''}" data-open="${it.id}" ${ph} aria-label="${esc(it.name)}">
   ${it.img?`<img src="${esc(it.img)}" alt="" loading="lazy">`:`<span class="ph">${esc(it.name.trim()[0]||'·').toUpperCase()}</span>`}
   ${it.need==='need'&&!it.bought?'<i class="dot" title="Need"></i>':''}
-  ${it.bought&&!o.stars&&!o.recur?`<i class="chk">${ic.check}</i>`:''}${it.recurring&&!o.recur?`<i class="rec" title="Recurring">${ic.rec}</i>`:''}
-  <span class="cap"><b>${esc(it.name)}</b>${o.recur?`<em class="ago">${ago(it.boughtAt).replace('Bought ','')}</em>`:o.stars?`<span class="st">★ ${it.rating}</span>`:`<em>${money(it.price)}</em>`}</span></button>`;
+  ${it.bought&&!o.stars&&!o.recur?`<i class="chk">${it.gifted?ic.gift:ic.check}</i>`:''}${it.recurring&&!o.recur?`<i class="rec" title="Recurring">${ic.rec}</i>`:''}
+  <span class="cap"><b>${esc(it.name)}</b>${o.recur?`<em class="ago">${ago(it.boughtAt).replace('Bought ','')}</em>`:o.stars?`<span class="st">★ ${it.rating}</span>`:`<em>${it.gifted?'Gifted':money(it.price)}</em>`}</span></button>`;
 }
 function filtered(list){
   const q=ui.q.trim().toLowerCase(),tq=q.startsWith('#')?q.slice(1):null;
-  let r=list.filter(i=>(ui.st==='all'||(ui.st==='bought')===!!i.bought)&&(ui.pr==='all'||i.need===ui.pr)&&(ui.tm==='all'||i.when===ui.tm)&&(ui.wh==='all'||i.where===ui.wh)&&(!q||(tq!==null?(i.tags||[]).some(t=>t.startsWith(tq)):(i.name+' '+subName(i)+' '+(i.notes||'')+' '+(i.store||'')+' '+(i.tags||[]).map(t=>'#'+t).join(' ')).toLowerCase().includes(q))));
+  let r=list.filter(i=>(ui.st==='all'||(ui.st==='bought')===!!i.bought)&&(ui.pr==='all'||i.need===ui.pr)&&(ui.tm==='all'||i.when===ui.tm)&&(ui.wh==='all'||i.where===ui.wh)&&(!q||(tq!==null?(i.tags||[]).some(t=>t.startsWith(tq)):(i.name+' '+subName(i)+' '+(i.notes||'')+' '+(i.store||'')+' '+(i.giftFrom||'')+' '+(i.tags||[]).map(t=>'#'+t).join(' ')).toLowerCase().includes(q))));
   const by={new:(a,b)=>b.created-a.created,low:(a,b)=>a.price-b.price,high:(a,b)=>b.price-a.price,name:(a,b)=>a.name.localeCompare(b.name)}[ui.sort];
   return r.sort(by);
 }
@@ -77,7 +78,7 @@ function listbar(){
   <button class="ibtn" data-act="filters" aria-label="Filter and sort" title="Filter and sort">${ic.sliders}${k?`<span class="badge">${k}</span>`:''}</button></div>`;
 }
 const quick=()=>ui.st==='tobuy'&&ui.pr==='all'&&ui.tm==='all'?'tobuy':ui.st==='tobuy'&&ui.pr==='need'&&ui.tm==='now'?'neednow':ui.st==='bought'&&ui.pr==='all'&&ui.tm==='all'?'bought':'';
-const spentMonth=(cid)=>{const m=today().slice(0,7);return S.items.filter(i=>i.bought&&(!cid||i.cat===cid)&&(i.boughtAt||'').startsWith(m)).reduce((a,i)=>a+(+i.price||0),0)};
+const spentMonth=(cid)=>{const m=today().slice(0,7);return S.items.filter(i=>i.bought&&!i.gifted&&(!cid||i.cat===cid)&&(i.boughtAt||'').startsWith(m)).reduce((a,i)=>a+(+i.price||0),0)};
 const budOn=()=>!!S.profile.budgetOn;
 function budStrip(label,spent,limit){
   if(!budOn()||!(limit>0))return '';
@@ -95,7 +96,7 @@ function bigCard({title,amt,cap,list,limit,limitLabel}){
   let bar;
   if(budOn()&&limit>0){const sp=limitLabel.spent,over=sp>limit;
     bar=`<div class="c-bar ${over?'over':''}"><i style="width:${Math.min(100,sp/limit*100)}%"></i></div><div class="c-lbl"><span>${money(sp)} of ${money(limit)} · ${limitLabel.text}</span><span>${over?money(sp-limit)+' over':money(limit-sp)+' left'}</span></div>`}
-  else{const bv=bought.reduce((a,i)=>a+(+i.price||0),0),tv=bv+left.reduce((a,i)=>a+(+i.price||0),0);
+  else{const bv=bought.filter(i=>!i.gifted).reduce((a,i)=>a+(+i.price||0),0),tv=bv+left.reduce((a,i)=>a+(+i.price||0),0);
     bar=`<div class="c-bar"><i style="width:${tv?bv/tv*100:0}%"></i></div><div class="c-lbl"><span>${money(bv)} bought so far</span><span>of ${money(tv)}</span></div>`}
   const q=quick(),need=left.filter(i=>i.need==='need'&&i.when==='now').length;
   return `<section class="bcard"><div class="c-top"><div><div class="c-ttl">${title}</div><div class="c-amt">${amt}</div><div class="c-cap">${cap}</div></div>${ring(pct)}</div>${bar}
@@ -121,7 +122,7 @@ function vHome(){
     <button class="lt new" data-act="newcat"><span class="lsw plus">${ic.plus}</span><b>New list</b><span>Add a category</span></button>
   </div>
 
-  ${c?`<nav class="stabs" aria-label="Subcategories of ${esc(c.name)}"><button class="${ui.sub==='all'?'on':''}" data-sub="all">All</button>${c.subs.map(s=>`<button class="${ui.sub===s.id?'on':''}" data-sub="${s.id}">${esc(s.name)}</button>`).join('')}<button class="add" data-act="addsub" data-id="${c.id}">+ Subcategory</button></nav>`:''}
+  ${c?`<nav class="stabs" aria-label="Subcategories of ${esc(c.name)}"><button class="${ui.sub==='all'?'on':''}" data-sub="all">All</button>${c.subs.map(s=>`<button class="${ui.sub===s.id?'on':''}" data-sub="${s.id}">${esc(s.name)}</button>`).join('')}<button class="add" data-act="addsub" data-id="${c.id}">+ Subcategory</button><button class="add" data-act="share" data-id="${c.id}">${c.shareId?'Shared':'Share'}</button></nav>`:''}
 
   ${listbar()}<div id="gw">${grid(list,c?c.id:'')}</div>`;
 }
@@ -308,19 +309,19 @@ function detail(id){
   const it=S.items.find(i=>i.id===id);if(!it)return;cur=id;
   const c=catOf(it.cat),sn=subName(it);
   open(`<div class="d-img" style="--ph:var(--g${shade(it.id)})">${it.img?`<img src="${esc(it.img)}" alt="">`:`<span class="ph">${esc(it.name[0]||'').toUpperCase()}</span>`}<button class="icon-btn d-close" data-close aria-label="Close">${ic.x}</button></div>
-  <div class="sh-body"><p class="crumb">${esc(c?c.name:'Uncategorised')}${sn?' · '+esc(sn):''}</p><h2 class="d-name">${esc(it.name)}</h2><p class="d-price">${money(it.price)}</p>
-  <div class="tags">${it.need?`<span class="tag ${it.need==='need'?'need':''}">${it.need==='need'?'Need':'Want'}</span>`:''}${WHEN[it.when]?`<span class="tag">${WHEN[it.when]}</span>`:''}${it.where||it.store?`<span class="tag">${[it.where==='online'?'Online':it.where==='store'?'In store':'',esc(it.store||'')].filter(Boolean).join(' · ')}</span>`:''}${it.recurring?'<span class="tag">Recurring</span>':''}${it.bought?'<span class="tag">Bought</span>':''}</div>
+  <div class="sh-body"><p class="crumb">${esc(c?c.name:'Uncategorised')}${sn?' · '+esc(sn):''}</p><h2 class="d-name">${esc(it.name)}</h2><p class="d-price">${it.gifted?`Gifted${it.giftFrom?' by '+esc(it.giftFrom):''}${+it.price?' · '+money(it.price):''}`:money(it.price)}</p>
+  <div class="tags">${it.need?`<span class="tag ${it.need==='need'?'need':''}">${it.need==='need'?'Need':'Want'}</span>`:''}${WHEN[it.when]?`<span class="tag">${WHEN[it.when]}</span>`:''}${it.where||it.store?`<span class="tag">${[it.where==='online'?'Online':it.where==='store'?'In store':'',esc(it.store||'')].filter(Boolean).join(' · ')}</span>`:''}${it.recurring?'<span class="tag">Recurring</span>':''}${it.gifted?'<span class="tag">Gifted</span>':it.bought?'<span class="tag">Bought</span>':''}</div>
   ${it.notes?`<p class="notes">${esc(it.notes)}</p>`:''}
   ${(it.tags||[]).length?`<div class="htags">${it.tags.map(t=>`<button data-tagq="${esc(t)}">#${esc(t)}</button>`).join('')}</div>`:''}
-  ${it.bought?`<div class="box"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><b>Your rating</b><div class="stars" role="radiogroup" aria-label="Rating">${[1,2,3,4,5].map(n=>`<button data-star="${n}" class="${n<=it.rating?'on':''}" aria-label="${n} stars">${ic.star}</button>`).join('')}</div></div><p>Bought ${esc(it.boughtAt||'')}</p></div>`:''}
-  ${it.bought&&it.recurring?`<button class="btn acc wide" data-act="again">${ic.rec} Add back to list</button>`:`<button class="btn ${it.bought?'ghost':'primary'} wide" data-act="bought">${it.bought?'Mark as not bought':ic.check+' Mark as bought'}</button>`}
+  ${it.bought?`<div class="box"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><b>Your rating</b><div class="stars" role="radiogroup" aria-label="Rating">${[1,2,3,4,5].map(n=>`<button data-star="${n}" class="${n<=it.rating?'on':''}" aria-label="${n} stars">${ic.star}</button>`).join('')}</div></div><p>${it.gifted?'Received':'Bought'} ${esc(it.boughtAt||'')}</p></div>`:''}
+  ${it.bought&&it.recurring?`<button class="btn acc wide" data-act="again">${ic.rec} Add back to list</button>`:it.gifted?'':`<button class="btn ${it.bought?'ghost':'primary'} wide" data-act="bought">${it.bought?'Mark as not bought':ic.check+' Mark as bought'}</button>`}
   <div class="actions">${it.link?`<a class="btn ghost sm" href="${esc(safeUrl(it.link))}" target="_blank" rel="noopener">${ic.link} Open link</a>`:`<button class="btn ghost sm" data-act="edit">${ic.link} Add link</button>`}<button class="btn ghost sm" data-act="edit">${ic.edit} Edit</button></div>
   <button class="btn danger wide" style="margin-top:8px" data-act="del">Delete item</button></div>`);
   swipeHint();
 }
 const safeUrl=u=>/^https?:\/\//i.test(u)?u:'https://'+u;
 function form(it,preCat,preset={}){
-  const e=it||{...{name:'',price:'',link:'',cat:preCat||ui.cat||S.cats[0]?.id||'',sub:ui.cat&&ui.sub!=='all'?ui.sub:'',need:'',when:'',where:'',store:'',recurring:false,bought:false,notes:'',img:''},...preset};
+  const e=it||{...{name:'',price:'',link:'',cat:preCat||ui.cat||S.cats[0]?.id||'',sub:ui.cat&&ui.sub!=='all'?ui.sub:'',need:'',when:'',where:'',store:'',recurring:false,bought:false,gifted:false,giftFrom:'',notes:'',img:''},...preset};
   formImg=e.img||'';formTags=[...(e.tags||[])];cur=it?it.id:null;
   const seg=(n,opts)=>`<div class="seg">${opts.map(([v,l])=>`<input type="radio" name="${n}" id="${n}-${v}" value="${v}" ${e[n]===v?'checked':''}><label for="${n}-${v}">${l}</label>`).join('')}</div>`;
   open(`<div class="sh-head"><h3>${it?'Edit item':'New item'}</h3><button class="icon-btn" data-close aria-label="Close">${ic.x}</button></div>
@@ -335,15 +336,17 @@ function form(it,preCat,preset={}){
   <label class="f"><span>Subcategory</span><select class="in" name="sub" id="subSel">${subOpts(e.cat,e.sub)}</select></label></div>
   <label class="f" id="newSubWrap" hidden><span>New subcategory name</span><input class="in" name="newsub" id="newSubIn" placeholder="e.g. Lip liners"></label>
 
-  <div class="swg"><label class="sw"><span>Already bought<small>Already have it? Rate it after saving</small></span><input type="checkbox" name="bought" id="boughtSw" ${e.bought?'checked':''}></label>
+  <div class="swg"><label class="sw" id="boughtWrap" ${e.gifted?'hidden':''}><span>Already bought<small>Already have it? Rate it after saving</small></span><input type="checkbox" name="bought" id="boughtSw" ${e.bought&&!e.gifted?'checked':''}></label>
+  <label class="sw"><span>Gifted<small>Someone gave it to you. Price and store are optional</small></span><input type="checkbox" name="gifted" id="giftSw" ${e.gifted?'checked':''}></label>
   <label class="sw"><span>Recurring purchase<small>Something you rebuy when it runs out</small></span><input type="checkbox" name="recurring" ${e.recurring?'checked':''}></label></div>
 
-  <div id="planWrap" ${e.bought?'hidden':''}>
+  <label class="f" id="fromWrap" ${e.gifted?'':'hidden'}><span>From</span><input class="in" name="giftFrom" value="${esc(e.giftFrom||'')}" placeholder="Who gave it to you?" autocomplete="off"></label>
+  <div id="planWrap" ${e.bought||e.gifted?'hidden':''}>
   <div class="f"><span>Need or want</span>${seg('need',[['need','Need'],['want','Want']])}</div>
   <div class="f"><span>When</span>${seg('when',[['now','Buy now'],['soon','Soon'],['later','Someday']])}</div></div>
 
-  <div class="f"><span>Where to buy</span>${seg('where',[['store','In store'],['online','Online']])}</div>
-  <div class="two"><label class="f"><span>Store</span><input class="in" name="store" id="storeIn" value="${esc(e.store||'')}" placeholder="e.g. Sephora" autocomplete="off"></label>
+  <div id="whereWrap" ${e.gifted?'hidden':''}><div class="f"><span>Where to buy</span>${seg('where',[['store','In store'],['online','Online']])}</div></div>
+  <div class="two"><label class="f" id="storeWrap" ${e.gifted?'hidden':''}><span>Store</span><input class="in" name="store" id="storeIn" value="${esc(e.store||'')}" placeholder="e.g. Sephora" autocomplete="off"></label>
   <label class="f"><span>Link</span><input class="in" name="link" type="text" inputmode="url" autocapitalize="off" spellcheck="false" value="${esc(e.link)}" placeholder="sephora.com/…"></label></div>
   ${(()=>{const st=[...new Set(S.items.map(i=>(i.store||'').trim()).filter(Boolean))].slice(0,8);return st.length?`<div class="tagsug" style="margin:-8px 0 18px">${st.map(x=>`<button type="button" data-store="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:''})()}
 
@@ -454,6 +457,11 @@ document.addEventListener('click',e=>{
   if(d.act==='search'){ui.searchOn=!ui.searchOn;if(!ui.searchOn)ui.q='';ui.focusQ=ui.searchOn;render();return}
   if(d.tq!==undefined){const w=$('#tsw');if(w.classList.contains('closing'))return;if(!w.classList.contains('open')){tswOpen();return}tswPick(+d.tq);return}
   if(d.act==='menu'){menu();return}
+  if(d.act==='share'){shareSheet(d.id);return}
+  if(d.act==='share-start'){startSharing(d.id,t);return}
+  if(d.act==='share-send'){const c=catOf(d.id),u=shareUrl(c.shareId);if(navigator.share)navigator.share({title:c.name+' · M Wishlist',text:(S.profile.name?S.profile.name+'’s ':'')+c.name+' list',url:u}).catch(()=>{});else copyLink(u);return}
+  if(d.act==='share-copy'){copyLink(shareUrl(catOf(d.id).shareId));return}
+  if(d.act==='share-stop'){if(arm(t,'ss'+d.id,'Tap again — the link stops working')){const c=catOf(d.id);store.stopShare(c.shareId);c.shareId='';store.saveList(c);render();shareSheet(c.id);toast('Sharing stopped')}return}
   if(d.act==='invite'){const u=new URL('invite/',location.href).href;if(navigator.share)navigator.share({title:'M Wishlist',text:'Come try M Wishlist',url:u}).catch(()=>{});else window.open(u,'_blank');return}
   if(d.tagq!==undefined){hide();const tq='#'+d.tagq,same=ui.q===tq&&ui.view==='home';Object.assign(ui,{view:'home',searchOn:true,q:same?'':tq,cat:same?ui.cat:null,sub:'all',st:same?ui.st:'all'});render();if(!same)scrollTo(0,0);return}
   if(d.topcat!==undefined){ui.topCat=d.topcat||null;render();$('.lt.on')?.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'});return}
@@ -488,12 +496,12 @@ document.addEventListener('click',e=>{
   const it=S.items.find(i=>i.id===cur);
   switch(d.act){
     case 'bought':it.bought=!it.bought;it.boughtAt=it.bought?today():'';store.saveItem(it);detail(cur);if(it.bought)budgetToast(it);else toast('Back on your list');break;
-    case 'again':it.bought=false;it.boughtAt='';it.created=Date.now();store.saveItem(it);detail(cur);toast('Added back to your list');break;
+    case 'again':it.bought=false;it.boughtAt='';it.gifted=false;it.created=Date.now();store.saveItem(it);detail(cur);toast('Added back to your list');break;
     case 'edit':form(it);break;
     case 'del':if(arm(t,'del'+cur,'Tap again to delete')){store.deleteItem(it);S.items=S.items.filter(i=>i.id!==cur);close();toast('Item deleted')}break;
     case 'rmimg':formImg='';$('#drop').innerHTML=`<span>${ic.cam}<br>Add a photo</span><input type="file" accept="image/*" id="imgIn">`;t.remove();break;
     case 'manage':manage();break;
-    case 'delcat':{const n=S.items.filter(i=>i.cat===d.id).length;if(arm(t,'c'+d.id,n?`Tap again — deletes ${n} items too`:'Tap again to delete')){store.deleteList(d.id,S.items.filter(i=>i.cat===d.id));S.cats=S.cats.filter(c=>c.id!==d.id);S.items=S.items.filter(i=>i.cat!==d.id);if(ui.cat===d.id)ui.cat=null;close();toast('List deleted')}break}
+    case 'delcat':{const n=S.items.filter(i=>i.cat===d.id).length;if(arm(t,'c'+d.id,n?`Tap again — deletes ${n} items too`:'Tap again to delete')){const dc=catOf(d.id);if(dc&&dc.shareId)store.stopShare(dc.shareId);store.deleteList(d.id,S.items.filter(i=>i.cat===d.id));S.cats=S.cats.filter(c=>c.id!==d.id);S.items=S.items.filter(i=>i.cat!==d.id);if(ui.cat===d.id)ui.cat=null;close();toast('List deleted')}break}
     case 'delsub':{const c=catOf(d.c);c.subs=c.subs.filter(s=>s.id!==d.s);const ch=S.items.filter(i=>i.sub===d.s);ch.forEach(i=>{i.sub=''});store.saveList(c);if(ch.length)store.saveItems(ch);if(ui.sub===d.s)ui.sub='all';render();catSheet(c.id);break}
   }
 });
@@ -507,6 +515,7 @@ document.addEventListener('change',e=>{
   if(t.id==='sort'){ui.sort=t.value;rerenderGrid()}
   if(t.id==='catSel'){$('#subSel').innerHTML=subOpts(t.value,'');$('#newSubWrap').hidden=true}
   if(t.id==='boughtSw'){$('#planWrap').hidden=t.checked}
+  if(t.id==='giftSw'){const g=t.checked;$('#boughtWrap').hidden=g;$('#fromWrap').hidden=!g;$('#whereWrap').hidden=g;$('#storeWrap').hidden=g;$('#planWrap').hidden=g||$('#boughtSw').checked;if(g)$('#fromWrap input').focus()}
   if(t.id==='subSel'){const on=t.value==='__new';$('#newSubWrap').hidden=!on;if(on)$('#newSubIn').focus()}
   if(t.dataset.rename){const c=catOf(t.dataset.rename);if(t.value.trim()){c.name=t.value.trim();store.saveList(c);render();sb.querySelector('.sh-head h3').textContent='Edit '+c.name;toast('Renamed')}}
   if(t.id==='imgIn'&&t.files[0])resize(t.files[0],800,u=>{formImg=u;const d=$('#drop');d.querySelector('span')?.remove();d.querySelector('img')?.remove();d.insertAdjacentHTML('afterbegin',`<img src="${u}" alt="">`)});
@@ -589,11 +598,12 @@ async function doDelete(btn){
 }
 async function saveItemForm(f,fd){
   const btn=f.querySelector('.btn.primary');if(btn.disabled)return;
-  const was=S.items.find(i=>i.id===cur);const bought=fd.get('bought')==='on';
+  const was=S.items.find(i=>i.id===cur);const gifted=fd.get('gifted')==='on';const bought=gifted||fd.get('bought')==='on';
   let sub=fd.get('sub');
   if(sub==='__new'){const nm=(fd.get('newsub')||'').trim();sub='';if(nm){const c=catOf(fd.get('cat'));const ex=c.subs.find(s=>s.name.toLowerCase()===nm.toLowerCase());if(ex)sub=ex.id;else{const ns={id:uid(),name:nm};c.subs.push(ns);store.saveList(c);sub=ns.id}}}
   const pendTag=$('#tagIn')?.value.trim();if(pendTag)pendTag.split(/,+/).map(normTag).filter(Boolean).forEach(t=>{if(!formTags.includes(t))formTags.push(t)});
-  const v={where:fd.get('where')||'',store:(fd.get('store')||'').trim(),tags:[...formTags],name:fd.get('name').trim(),price:parseFloat(fd.get('price'))||0,link:(l=>l?(/^https?:\/\//i.test(l)?l:'https://'+l):'')(fd.get('link').trim()),cat:fd.get('cat'),sub,need:fd.get('need')||'',when:fd.get('when')||'',recurring:fd.get('recurring')==='on',bought,notes:fd.get('notes').trim()};
+  const v={where:fd.get('where')||'',store:(fd.get('store')||'').trim(),tags:[...formTags],name:fd.get('name').trim(),price:parseFloat(fd.get('price'))||0,link:(l=>l?(/^https?:\/\//i.test(l)?l:'https://'+l):'')(fd.get('link').trim()),cat:fd.get('cat'),sub,need:fd.get('need')||'',when:fd.get('when')||'',recurring:fd.get('recurring')==='on',bought,gifted,giftFrom:gifted?(fd.get('giftFrom')||'').trim():'',notes:fd.get('notes').trim()};
+  if(gifted){v.where='';v.store='';v.need='';v.when=''}
   if(!v.name)return;
   const id=was?was.id:uid();
   let img=formImg,imgPath=was?.imgPath||'';
@@ -610,10 +620,10 @@ async function saveItemForm(f,fd){
 
 // Live data: arrives once after log-in, then whenever anything changes (here or on another device).
 function onData(d){
-  const first=!S;S=d;S.profile.email=me?.email||S.profile.email||'';
+  const first=!S;S=d;S.profile.email=me?.email||S.profile.email||'';syncShares();
   try{if(S.profile.theme)localStorage.setItem('shoplists.theme',S.profile.theme)}catch(e){}
   applyTheme();
-  if(first){render();if(greet){greet=false;toast('Welcome'+(S.profile.name?', '+S.profile.name:'')+' ✿')}return}
+  if(first){render();if(greet){greet=false;toast('Welcome'+(S.profile.name?', '+S.profile.name:'')+' ✿')}whatsNew();return}
   refresh();
 }
 // Redraw the page without interrupting typing or the theme switch animation.
@@ -689,3 +699,39 @@ function swipeHint(){
 }
 // Profile photo: bound to the input itself so it still works if the page redraws while the photo picker is open.
 function bindAvatar(){const av=$('#avIn');if(av)av.onchange=()=>{const t=av;if(t.files[0])resize(t.files[0],400,async u=>{const old=S.profile.avatar;S.profile.avatar=u;render();try{const r=await store.uploadPhoto('avatar','',u);S.profile.avatar=r.url;store.saveProfile({avatar:r.url});toast('Photo updated')}catch(e){console.error(e);S.profile.avatar=old;render();toast("Couldn't upload the photo. Check your connection and try again.",true)}});}}
+
+/* ---------- share a list by private, view-only link ---------- */
+const shareUrl=t=>new URL('share/?id='+encodeURIComponent(t),location.href.split('#')[0]).href;
+function copyLink(u){(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('Link copied')).catch(()=>{const i=$('#shareLink');if(i){i.select();toast('Select the link and copy it')}})}
+function shareSheet(id){
+  const c=catOf(id);if(!c)return;
+  const on=!!c.shareId;
+  open(`${head('Share '+esc(c.name))}<div class="sh-body">
+  <p class="hint" style="margin-top:0">${on?'Anyone with this link can see this list. Changes you make show up for them on their own.':'Make a private link to this list. Anyone you send it to can see the photos, names, prices and links. They can\'t add, edit or delete anything, and your notes stay private.'}</p>
+  ${on?`<label class="f"><span>Link</span><input class="in" id="shareLink" readonly value="${esc(shareUrl(c.shareId))}"></label>
+  <div class="actions"><button class="btn primary" data-act="share-send" data-id="${c.id}">Send link</button><button class="btn ghost" data-act="share-copy" data-id="${c.id}">Copy link</button></div>
+  <button class="btn danger wide" style="margin-top:14px" data-act="share-stop" data-id="${c.id}">Stop sharing</button>`
+  :`<button class="btn acc wide" data-act="share-start" data-id="${c.id}">Create share link</button>`}</div>`,'share:'+id);
+}
+async function startSharing(id,btn){
+  const c=catOf(id);if(!c||c.shareId)return;
+  const done=busy(btn,'Creating link…'),tok=store.newShareToken();
+  try{await store.startShare(tok,c,S.profile,S.items.filter(i=>i.cat===c.id));c.shareId=tok;store.saveList(c);render();shareSheet(c.id);toast('Link ready')}
+  catch(e){console.error(e);done();toast(e&&e.code==='share/unavailable'?'Sharing works in the online version of the app':(e&&e.code==='permission-denied'?'Sharing isn’t switched on in Firebase yet':'Couldn’t create the link. Check your connection.'),true)}
+}
+let shareT=0;
+function syncShares(){clearTimeout(shareT);shareT=setTimeout(()=>{if(!S)return;S.cats.filter(c=>c.shareId).forEach(c=>store.syncShare(c.shareId,c,S.profile,S.items.filter(i=>i.cat===c.id)).catch(e=>console.warn('share sync',e)))},800)}
+
+/* ---------- "What's new": shown once per device after an update ---------- */
+const NEWS_KEY='mw.news.2026-12-20';
+function whatsNew(){
+  let seen=true;try{seen=!!localStorage.getItem(NEWS_KEY)}catch(e){}
+  if(seen)return;
+  try{localStorage.setItem(NEWS_KEY,'1')}catch(e){}
+  if(!S.items.length||!sheet.hidden)return; // brand-new accounts don't need it
+  open(`${head('What’s new')}<div class="sh-body news">
+  <div class="nrow"><span class="nic">${ic.gift}</span><span><b>Gifted</b>Mark things you got as a gift. No price or store needed, and you can note who it was from.</span></div>
+  <div class="nrow"><span class="nic">${ic.link}</span><span><b>Share a list</b>Open a list and tap <em>Share</em> to send a private, view-only link. No account needed to see it.</span></div>
+  <div class="nrow"><span class="nic"><svg viewBox="0 0 24 24"><path d="M12 5v13M6 12l6 6 6-6"/></svg></span><span><b>Swipe down to close</b>Pull any card down to go back.</span></div>
+  <button class="btn primary wide" data-close style="margin-top:8px">Got it</button></div>`,'news');
+}
