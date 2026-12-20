@@ -28,7 +28,7 @@ const WHEN={now:'Buy now',soon:'Soon',later:'Someday'};
 let S=null,me=null,unsub=null,greet=false,pend=false,authKnown=false;
 const setTheme=v=>{if(S){S.profile.theme=v;store.saveProfile({theme:v})}try{localStorage.setItem('shoplists.theme',v)}catch(e){}applyTheme()};
 
-const ui={view:'home',cat:null,sub:'all',st:'tobuy',pr:'all',tm:'all',wh:'all',q:'',sort:'new'};
+const ui={view:'home',cat:null,sub:'all',st:'tobuy',pr:'all',tm:'all',wh:'all',q:'',sort:'new',tag:''};
 const $=s=>document.querySelector(s);
 const app=$('#app'),sheet=$('#sheet'),sb=$('#sheetBody');
 const SYM={DOP:'RD$',USD:'$',MXN:'MX$',COP:'COL$',ARS:'AR$',CLP:'CLP$',CAD:'CA$',AUD:'A$',BRL:'R$',PEN:'S/',GTQ:'Q',CRC:'₡',HNL:'L',NIO:'C$',PAB:'B/.',JMD:'J$',TTD:'TT$',UYU:'$U',BOB:'Bs',PYG:'₲',VES:'Bs.',CUP:'$MN',HTG:'G'};
@@ -56,7 +56,7 @@ function tile(it,o={}){
 }
 function filtered(list){
   const q=ui.q.trim().toLowerCase(),tq=q.startsWith('#')?q.slice(1):null;
-  let r=list.filter(i=>(ui.st==='all'||(ui.st==='bought')===!!i.bought)&&(ui.pr==='all'||i.need===ui.pr)&&(ui.tm==='all'||i.when===ui.tm)&&(ui.wh==='all'||i.where===ui.wh)&&(!q||(tq!==null?(i.tags||[]).some(t=>t.startsWith(tq)):(i.name+' '+subName(i)+' '+(i.notes||'')+' '+(i.store||'')+' '+(i.giftFrom||'')+' '+(i.tags||[]).map(t=>'#'+t).join(' ')).toLowerCase().includes(q))));
+  let r=list.filter(i=>(!ui.tag||(i.tags||[]).includes(ui.tag))&&(ui.st==='all'||(ui.st==='bought')===!!i.bought)&&(ui.pr==='all'||i.need===ui.pr)&&(ui.tm==='all'||i.when===ui.tm)&&(ui.wh==='all'||i.where===ui.wh)&&(!q||(tq!==null?(i.tags||[]).some(t=>t.startsWith(tq)):(i.name+' '+subName(i)+' '+(i.notes||'')+' '+(i.store||'')+' '+(i.giftFrom||'')+' '+(i.tags||[]).map(t=>'#'+t).join(' ')).toLowerCase().includes(q))));
   const by={new:(a,b)=>b.created-a.created,low:(a,b)=>a.price-b.price,high:(a,b)=>b.price-a.price,name:(a,b)=>a.name.localeCompare(b.name)}[ui.sort];
   return r.sort(by);
 }
@@ -72,6 +72,14 @@ function tagRow(){const ts=allTags(),q=ui.q.trim().toLowerCase();if(!ts.length)r
   return `<div class="trow" id="trow">${ts.map(([t])=>`<button class="${q==='#'+t?'on':''}" data-tagq="${esc(t)}">#${esc(t)}</button>`).join('')}</div>`}
 function searchBox(){
   return ui.searchOn?`<div class="sbox">${ic.search}<input id="q" type="search" placeholder="Search items or #tags" value="${esc(ui.q)}" aria-label="Search"></div>${tagRow()}`:'';
+}
+// Tag chips under the subcategories: only the tags used in the list you're looking at.
+function tagFilter(){
+  const m={};viewList().forEach(i=>(i.tags||[]).forEach(t=>m[t]=(m[t]||0)+1));
+  const ts=Object.entries(m).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([t])=>t);
+  if(ui.tag&&!ts.includes(ui.tag))ui.tag='';
+  if(!ts.length)return '';
+  return `<div class="trow tagf" role="group" aria-label="Filter by tag">${ts.map(t=>`<button class="${ui.tag===t?'on':''}" data-tagf="${esc(t)}" aria-pressed="${ui.tag===t}">#${esc(t)}</button>`).join('')}</div>`;
 }
 function listbar(){
   const b=(v,l)=>`<button class="${ui.st===v?'on':''}" data-f="st:${v}">${l}</button>`,k=nFilters();
@@ -108,7 +116,7 @@ function vHome(){
   if(ui.cat&&!c)ui.cat=null;
   const pool=c?S.items.filter(i=>i.cat===c.id):S.items;
   const left=pool.filter(i=>!i.bought),sum=left.reduce((a,i)=>a+(+i.price||0),0);
-  const list=filtered(viewList());
+  const tagsHtml=tagFilter(),list=filtered(viewList());
   const cnt=id=>S.items.filter(i=>i.cat===id).length;
   const sw=(cid,n)=>{const cov=S.items.find(i=>i.cat===cid&&i.img);return `<span class="lsw" style="--ph:var(--g${n%5+1})">${cov?`<img src="${esc(cov.img)}" alt="">`:''}</span>`};
   return `<div class="hgrid"><header class="hpanel"><div class="h-row"><button class="av" data-nav="profile" aria-label="Profile">${p.avatar?`<img src="${esc(p.avatar)}" alt="">`:esc((p.name||'?')[0].toUpperCase())}</button>
@@ -116,7 +124,7 @@ function vHome(){
   <div class="row">${themePill()}<button class="ibtn" data-act="search" aria-label="${ui.searchOn?'Close search':'Search'}">${ui.searchOn?ic.x:ic.search}</button><button class="ibtn" data-act="menu" aria-label="Menu">${ic.menu}</button></div></div>${searchBox()}</header>
   ${bigCard({title:c?`<b>${esc(c.name)}</b> to buy`:'<b>Wishlist</b> to buy',amt:money(sum),cap:c?`${left.length} of ${pool.length} items still on the list`:`${left.length} items across ${S.cats.length} lists`,list:pool,limit:c?+c.budget:+p.budget,limitLabel:{spent:spentMonth(c?c.id:undefined),text:'this month'}})}</div>
 
-  <div class="sec"><h2>Your lists</h2><span class="sec-acts"><button class="sharebtn" data-act="share" data-id="${c?c.id:''}">${ic.share}${c?(c.shareId?'Shared':'Share'):'Share'}</button><button data-act="manage">Edit lists</button></span></div>
+  <div class="sec"><h2>Your lists</h2><span class="sec-acts">${(()=>{const k=c?(ui.sub!=='all'&&c.subs.some(x=>x.id===ui.sub)?`s:${c.id}:${ui.sub}`:'l:'+c.id):'',T=k&&shareTarget(k);return `<button class="sharebtn" data-act="share" data-k="${k}">${ic.share}${T&&T.tok?'Shared':'Share'}</button>`})()}<button data-act="manage">Edit lists</button></span></div>
   <div class="ltiles" role="tablist" aria-label="Lists">
     <button class="lt ${!c?'on':''}" data-cat="" role="tab" aria-selected="${!c}"><span class="lsw all"></span><b>All items</b><span>${S.items.length} item${S.items.length===1?'':'s'}</span></button>
     ${S.cats.map((k,n)=>`<button class="lt ${c&&c.id===k.id?'on':''}" data-cat="${k.id}" role="tab" aria-selected="${!!(c&&c.id===k.id)}">${sw(k.id,n)}<b>${esc(k.name)}</b><span>${cnt(k.id)} item${cnt(k.id)===1?'':'s'}</span></button>`).join('')}
@@ -124,7 +132,7 @@ function vHome(){
   </div>
 
   ${c?`<nav class="stabs" aria-label="Subcategories of ${esc(c.name)}"><button class="${ui.sub==='all'?'on':''}" data-sub="all">All</button>${c.subs.map(s=>`<button class="${ui.sub===s.id?'on':''}" data-sub="${s.id}">${esc(s.name)}</button>`).join('')}<button class="add" data-act="addsub" data-id="${c.id}">+ Subcategory</button></nav>`:''}
-
+  ${tagsHtml}
   ${listbar()}<div id="gw">${grid(list,c?c.id:'')}</div>`;
 }
 function ago(d){if(!d)return '';const [y,m,dd]=d.split('-').map(Number);const n=Math.round((new Date(new Date().toDateString())-new Date(y,m-1,dd))/864e5);
@@ -317,6 +325,7 @@ function detail(id){
   ${it.bought?`<div class="box"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><b>Your rating</b><div class="stars" role="radiogroup" aria-label="Rating">${[1,2,3,4,5].map(n=>`<button data-star="${n}" class="${n<=it.rating?'on':''}" aria-label="${n} stars">${ic.star}</button>`).join('')}</div></div><p>${it.gifted?'Received':'Bought'} ${esc(it.boughtAt||'')}</p></div>`:''}
   ${it.bought&&it.recurring?`<button class="btn acc wide" data-act="again">${ic.rec} Add back to list</button>`:it.gifted?'':`<button class="btn ${it.bought?'ghost':'primary'} wide" data-act="bought">${it.bought?'Mark as not bought':ic.check+' Mark as bought'}</button>`}
   <div class="actions">${it.link?`<a class="btn ghost sm" href="${esc(safeUrl(it.link))}" target="_blank" rel="noopener">${ic.link} Open link</a>`:`<button class="btn ghost sm" data-act="edit">${ic.link} Add link</button>`}<button class="btn ghost sm" data-act="edit">${ic.edit} Edit</button></div>
+  <button class="btn ghost wide sharei" style="margin-top:8px" data-act="share" data-k="i:${it.id}">${ic.share} ${it.shareId?'Shared · manage link':'Share this item'}</button>
   <button class="btn danger wide" style="margin-top:8px" data-act="del">Delete item</button></div>`);
   swipeHint();
 }
@@ -435,7 +444,7 @@ function catSheet(id,focus){
   <form class="addrow" data-newsub="${c.id}"><input class="in" name="n" required placeholder="Add a subcategory" aria-label="New subcategory" data-autofocus><button class="btn acc">Add</button></form></div>
   ${budOn()?`<label class="f"><span>Monthly budget for ${esc(c.name)} (optional)</span><input class="in" type="number" min="0" step="1" inputmode="decimal" data-bud="${c.id}" value="${c.budget||''}" placeholder="No limit"></label>`:''}
   <button class="btn primary wide" data-close>Done</button>
-  <button class="btn ghost wide" style="margin-top:8px" data-act="share" data-id="${c.id}">${ic.share} ${c.shareId?'Shared · manage link':'Share this list'}</button>
+  <button class="btn ghost wide" style="margin-top:8px" data-act="share" data-k="l:${c.id}">${ic.share} ${c.shareId?'Shared · manage link':'Share this list'}</button>
   <button class="btn danger wide" style="margin-top:8px" data-act="delcat" data-id="${c.id}">Delete this list</button></div>`,'cat:'+id);
   if(focus)sb.querySelector('[data-autofocus]')?.focus();
 }
@@ -449,21 +458,22 @@ function arm(btn,key,label){if(armed===key)return true;armed=key;btn.textContent
 document.addEventListener('click',e=>{
   if($('#tsw.open')&&!e.target.closest('#tsw')&&!tswBusy)tswClose();
   const lab=e.target.closest('.seg label');if(lab){const inp=document.getElementById(lab.htmlFor);if(inp&&['where','need','when'].includes(inp.name)&&inp.checked){e.preventDefault();inp.checked=false;return}}
-  const t=e.target.closest('[data-nav],[data-cat],[data-sub],[data-f],[data-sort],[data-cur],[data-quick],[data-tagq],[data-addtag],[data-tq],[data-restock],[data-logout],[data-store],[data-topcat],[data-theme-set],[data-auth],[data-rmtag],[data-open],[data-add],[data-star],[data-act],[data-close]');if(!t)return;
+  const t=e.target.closest('[data-nav],[data-cat],[data-sub],[data-f],[data-sort],[data-cur],[data-quick],[data-tagq],[data-tagf],[data-addtag],[data-tq],[data-restock],[data-logout],[data-store],[data-topcat],[data-theme-set],[data-auth],[data-rmtag],[data-open],[data-add],[data-star],[data-act],[data-close]');if(!t)return;
   const d=t.dataset;
   if('close' in d){close();return}
   if(d.nav){hide();ui.view=d.nav;ui.q='';ui.searchOn=false;render();scrollTo(0,0);return}
-  if('cat' in d){hide();const was=ui.view;ui.view='home';ui.cat=d.cat||null;ui.sub='all';render();if(was!=='home')scrollTo(0,0);$('.lt.on')?.scrollIntoView({block:'nearest',inline:'center',behavior:was==='home'?'smooth':'auto'});return}
+  if('cat' in d){hide();const was=ui.view;ui.view='home';ui.cat=d.cat||null;ui.sub='all';ui.tag='';render();if(was!=='home')scrollTo(0,0);$('.lt.on')?.scrollIntoView({block:'nearest',inline:'center',behavior:was==='home'?'smooth':'auto'});return}
   if(d.sub){ui.sub=d.sub;render();return}
   if(d.f||d.sort){if(d.sort)ui.sort=d.sort;else{const[g,v]=d.f.split(':');ui[g]=v}render();if(kind==='filters')filters();return}
   if(d.act==='search'){ui.searchOn=!ui.searchOn;if(!ui.searchOn)ui.q='';ui.focusQ=ui.searchOn;render();return}
   if(d.tq!==undefined){const w=$('#tsw');if(w.classList.contains('closing'))return;if(!w.classList.contains('open')){tswOpen();return}tswPick(+d.tq);return}
   if(d.act==='menu'){menu();return}
-  if(d.act==='share'){if(d.id)shareSheet(d.id);else shareChooser();return}
-  if(d.act==='share-start'){startSharing(d.id,t);return}
-  if(d.act==='share-send'){const c=catOf(d.id),u=shareUrl(c.shareId);if(navigator.share)navigator.share({title:c.name+' · M Wishlist',text:(S.profile.name?S.profile.name+'’s ':'')+c.name+' list',url:u}).catch(()=>{});else copyLink(u);return}
-  if(d.act==='share-copy'){copyLink(shareUrl(catOf(d.id).shareId));return}
-  if(d.act==='share-stop'){if(arm(t,'ss'+d.id,'Tap again — the link stops working')){const c=catOf(d.id);store.stopShare(c.shareId);c.shareId='';store.saveList(c);render();shareSheet(c.id);toast('Sharing stopped')}return}
+  if(d.act==='share'){if(d.k)shareSheet(d.k);else shareChooser();return}
+  if(d.act==='share-start'){startSharing(d.k,t);return}
+  if(d.act==='share-send'){const T=shareTarget(d.k);if(!T)return;const u=shareUrl(T.tok);if(navigator.share)navigator.share({title:T.label+' · M Wishlist',text:(S.profile.name?S.profile.name+'’s ':'')+T.label+(T.kind==='item'?'':' list'),url:u}).catch(()=>{});else copyLink(u);return}
+  if(d.act==='share-copy'){const T=shareTarget(d.k);if(T)copyLink(shareUrl(T.tok));return}
+  if(d.act==='share-stop'){if(arm(t,'ss'+d.k,'Tap again — the link stops working')){const T=shareTarget(d.k);if(!T)return;store.stopShare(T.tok);T.set('');render();shareSheet(d.k);toast('Sharing stopped')}return}
+  if(d.tagf!==undefined){ui.tag=ui.tag===d.tagf?'':d.tagf;render();return}
   if(d.act==='invite'){const u=new URL('invite/',location.href).href;if(navigator.share)navigator.share({title:'M Wishlist',text:'Come try M Wishlist',url:u}).catch(()=>{});else window.open(u,'_blank');return}
   if(d.tagq!==undefined){hide();const tq='#'+d.tagq,same=ui.q===tq&&ui.view==='home';Object.assign(ui,{view:'home',searchOn:true,q:same?'':tq,cat:same?ui.cat:null,sub:'all',st:same?ui.st:'all'});render();if(!same)scrollTo(0,0);return}
   if(d.topcat!==undefined){ui.topCat=d.topcat||null;render();$('.lt.on')?.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'});return}
@@ -500,11 +510,11 @@ document.addEventListener('click',e=>{
     case 'bought':it.bought=!it.bought;it.boughtAt=it.bought?today():'';store.saveItem(it);detail(cur);if(it.bought)budgetToast(it);else toast('Back on your list');break;
     case 'again':it.bought=false;it.boughtAt='';it.gifted=false;it.created=Date.now();store.saveItem(it);detail(cur);toast('Added back to your list');break;
     case 'edit':form(it);break;
-    case 'del':if(arm(t,'del'+cur,'Tap again to delete')){store.deleteItem(it);S.items=S.items.filter(i=>i.id!==cur);close();toast('Item deleted')}break;
+    case 'del':if(arm(t,'del'+cur,'Tap again to delete')){stopShareTokens([it.shareId]);store.deleteItem(it);S.items=S.items.filter(i=>i.id!==cur);close();toast('Item deleted')}break;
     case 'rmimg':formImg='';$('#drop').innerHTML=`<span>${ic.cam}<br>Add a photo</span><input type="file" accept="image/*" id="imgIn">`;t.remove();break;
     case 'manage':manage();break;
-    case 'delcat':{const n=S.items.filter(i=>i.cat===d.id).length;if(arm(t,'c'+d.id,n?`Tap again — deletes ${n} items too`:'Tap again to delete')){const dc=catOf(d.id);if(dc&&dc.shareId)store.stopShare(dc.shareId);store.deleteList(d.id,S.items.filter(i=>i.cat===d.id));S.cats=S.cats.filter(c=>c.id!==d.id);S.items=S.items.filter(i=>i.cat!==d.id);if(ui.cat===d.id)ui.cat=null;close();toast('List deleted')}break}
-    case 'delsub':{const c=catOf(d.c);c.subs=c.subs.filter(s=>s.id!==d.s);const ch=S.items.filter(i=>i.sub===d.s);ch.forEach(i=>{i.sub=''});store.saveList(c);if(ch.length)store.saveItems(ch);if(ui.sub===d.s)ui.sub='all';render();catSheet(c.id);break}
+    case 'delcat':{const n=S.items.filter(i=>i.cat===d.id).length;if(arm(t,'c'+d.id,n?`Tap again — deletes ${n} items too`:'Tap again to delete')){const dc=catOf(d.id);if(dc)stopShareTokens([dc.shareId,...dc.subs.map(x=>x.shareId),...S.items.filter(i=>i.cat===d.id).map(i=>i.shareId)]);store.deleteList(d.id,S.items.filter(i=>i.cat===d.id));S.cats=S.cats.filter(c=>c.id!==d.id);S.items=S.items.filter(i=>i.cat!==d.id);if(ui.cat===d.id)ui.cat=null;close();toast('List deleted')}break}
+    case 'delsub':{const c=catOf(d.c);stopShareTokens([c.subs.find(x=>x.id===d.s)?.shareId]);c.subs=c.subs.filter(s=>s.id!==d.s);const ch=S.items.filter(i=>i.sub===d.s);ch.forEach(i=>{i.sub=''});store.saveList(c);if(ch.length)store.saveItems(ch);if(ui.sub===d.s)ui.sub='all';render();catSheet(c.id);break}
   }
 });
 document.addEventListener('input',e=>{if(e.target.id==='q'){ui.q=e.target.value;rerenderGrid()}
@@ -720,40 +730,59 @@ function bindAvatar(){const av=$('#avIn');if(av)av.onchange=()=>{const t=av;if(t
 /* ---------- share a list by private, view-only link ---------- */
 const shareUrl=t=>new URL('share/?id='+encodeURIComponent(t),location.href.split('#')[0]).href;
 function copyLink(u){const legacy=()=>{const i=$('#shareLink');let ok=false;if(i){i.focus();i.select();i.setSelectionRange(0,u.length);try{ok=document.execCommand('copy')}catch(e){}}toast(ok?'Link copied':'Press and hold the link to copy it')};(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('Link copied')).catch(legacy)}
-function shareSheet(id){
-  const c=catOf(id);if(!c)return;
-  const on=!!c.shareId;
-  open(`${head('Share '+esc(c.name))}<div class="sh-body">
-  <p class="hint" style="margin-top:0">${on?'Anyone with this link can see this list. Changes you make show up for them on their own.':'Make a private link to this list. Anyone you send it to can see the photos, names, prices and links. They can\'t add, edit or delete anything, and your notes stay private.'}</p>
-  ${on?`<label class="f"><span>Link</span><input class="in" id="shareLink" readonly value="${esc(shareUrl(c.shareId))}"></label>
-  <div class="actions"><button class="btn primary" data-act="share-send" data-id="${c.id}">Send link</button><button class="btn ghost" data-act="share-copy" data-id="${c.id}">Copy link</button></div>
-  <button class="btn danger wide" style="margin-top:14px" data-act="share-stop" data-id="${c.id}">Stop sharing</button>`
-  :`<button class="btn acc wide" data-act="share-start" data-id="${c.id}">Create share link</button>`}</div>`,'share:'+id);
+// What can be shared: a whole list (l:listId), one subcategory (s:listId:subId) or one item (i:itemId).
+function shareTarget(k){
+  const [t,a,b]=String(k||'').split(':');
+  if(t==='l'){const c=catOf(a);if(!c)return null;return {k,kind:'list',label:c.name,tok:c.shareId||'',set:v=>{c.shareId=v;store.saveList(c)},
+    view:{scope:'list',listName:c.name,subs:c.subs},items:()=>S.items.filter(i=>i.cat===c.id)}}
+  if(t==='s'){const c=catOf(a),sc=c&&c.subs.find(x=>x.id===b);if(!sc)return null;return {k,kind:'subcategory',label:sc.name,tok:sc.shareId||'',set:v=>{if(v)sc.shareId=v;else delete sc.shareId;store.saveList(c)},
+    view:{scope:'sub',listName:c.name,subName:sc.name,subs:[sc]},items:()=>S.items.filter(i=>i.cat===c.id&&i.sub===sc.id)}}
+  if(t==='i'){const it=S.items.find(i=>i.id===a);if(!it)return null;const c=catOf(it.cat),sc=c&&c.subs.find(x=>x.id===it.sub);return {k,kind:'item',label:it.name,tok:it.shareId||'',set:v=>{it.shareId=v;store.saveItem(it)},
+    view:{scope:'item',listName:c?c.name:'',subName:sc?sc.name:'',subs:sc?[sc]:[]},items:()=>[it]}}
+  return null;
 }
-async function startSharing(id,btn){
-  const c=catOf(id);if(!c||c.shareId)return;
+function allShareTargets(){
+  const r=[];S.cats.forEach(c=>{if(c.shareId)r.push('l:'+c.id);c.subs.forEach(x=>{if(x.shareId)r.push(`s:${c.id}:${x.id}`)})});
+  S.items.forEach(i=>{if(i.shareId)r.push('i:'+i.id)});return r.map(shareTarget).filter(Boolean);
+}
+function stopShareTokens(toks){toks.filter(Boolean).forEach(t=>store.stopShare(t))}
+function shareSheet(k){
+  const T=shareTarget(k);if(!T)return;
+  const on=!!T.tok,what=T.kind==='list'?'list':T.kind==='subcategory'?'subcategory':'item';
+  const sees=T.kind==='item'?'the photo, name, price and link':'the photos, names, prices and links';
+  open(`${head('Share '+esc(T.label))}<div class="sh-body">
+  <p class="hint" style="margin-top:0">${on?`Anyone with this link can see this ${what}${T.kind==='item'?'':', and only this '+what}. Changes you make show up for them on their own.`:`Make a private link to this ${what}. Anyone you send it to can see ${sees}${T.kind==='item'?' of just this item':T.kind==='subcategory'?', only from this subcategory':''}. They can't add, edit or delete anything, and your notes stay private.`}</p>
+  ${on?`<label class="f"><span>Link</span><input class="in" id="shareLink" readonly value="${esc(shareUrl(T.tok))}"></label>
+  <div class="actions"><button class="btn primary" data-act="share-send" data-k="${esc(k)}">Send link</button><button class="btn ghost" data-act="share-copy" data-k="${esc(k)}">Copy link</button></div>
+  <button class="btn danger wide" style="margin-top:14px" data-act="share-stop" data-k="${esc(k)}">Stop sharing</button>`
+  :`<button class="btn acc wide" data-act="share-start" data-k="${esc(k)}">Create share link</button>`}</div>`,'share:'+k);
+}
+async function startSharing(k,btn){
+  const T=shareTarget(k);if(!T||T.tok)return;
   const done=busy(btn,'Creating link…'),tok=store.newShareToken();
-  try{await store.startShare(tok,c,S.profile,S.items.filter(i=>i.cat===c.id));c.shareId=tok;store.saveList(c);render();shareSheet(c.id);toast('Link ready')}
+  try{await store.startShare(tok,T.view,S.profile,T.items());T.set(tok);render();shareSheet(k);toast('Link ready')}
   catch(e){console.error(e);done();toast(e&&e.code==='share/unavailable'?'Sharing works in the online version of the app':(e&&e.code==='permission-denied'?'Sharing isn’t switched on in Firebase yet':'Couldn’t create the link. Check your connection.'),true)}
 }
 let shareT=0;
-function syncShares(){clearTimeout(shareT);shareT=setTimeout(()=>{if(!S)return;S.cats.filter(c=>c.shareId).forEach(c=>store.syncShare(c.shareId,c,S.profile,S.items.filter(i=>i.cat===c.id)).catch(e=>console.warn('share sync',e)))},800)}
+function syncShares(){clearTimeout(shareT);shareT=setTimeout(()=>{if(!S)return;allShareTargets().forEach(T=>store.syncShare(T.tok,T.view,S.profile,T.items()).catch(e=>console.warn('share sync',e)))},800)}
 
 /* ---------- "What's new": shown once per device after an update ---------- */
-const NEWS_KEY='mw.news.2026-12-20';
+const NEWS_KEY='mw.news.2026-12-20b';
 function whatsNew(){
   let seen=true;try{seen=!!localStorage.getItem(NEWS_KEY)}catch(e){}
   if(seen)return;
   try{localStorage.setItem(NEWS_KEY,'1')}catch(e){}
   if(!S.items.length||!sheet.hidden)return; // brand-new accounts don't need it
+  const fresh=(()=>{try{return !localStorage.getItem('mw.news.2026-12-20')}catch(e){return true}})(); // missed the last popup too
   open(`${head('What’s new')}<div class="sh-body news">
-  <div class="nrow"><span class="nic">${ic.gift}</span><span><b>Gifted</b>Mark things you got as a gift. No price or store needed, and you can note who it was from.</span></div>
-  <div class="nrow"><span class="nic">${ic.link}</span><span><b>Share a list</b>Tap <em>Share</em> on Home (next to Edit lists) to send a private, view-only link. No account needed to see it.</span></div>
-  <div class="nrow"><span class="nic"><svg viewBox="0 0 24 24"><path d="M12 5v13M6 12l6 6 6-6"/></svg></span><span><b>Swipe down to close</b>Pull any card down to go back.</span></div>
+  <div class="nrow"><span class="nic">${ic.link}</span><span><b>Share just what you want</b>Tap <em>Share</em> on Home to send a whole list, or pick a subcategory first to share only that one. To share a single item, open it and tap <em>Share this item</em>.</span></div>
+  <div class="nrow"><span class="nic"><svg viewBox="0 0 24 24"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></svg></span><span><b>Filter by tag</b>Your tags now show as buttons under the subcategories. Tap one to see only those items, and tap it again to clear it.</span></div>
+  ${fresh?`<div class="nrow"><span class="nic">${ic.gift}</span><span><b>Gifted</b>Mark things you got as a gift. No price or store needed, and you can note who it was from.</span></div>
+  <div class="nrow"><span class="nic"><svg viewBox="0 0 24 24"><path d="M12 5v13M6 12l6 6 6-6"/></svg></span><span><b>Swipe down to close</b>Pull any card down to go back.</span></div>`:''}
   <button class="btn primary wide" data-close style="margin-top:8px">Got it</button></div>`,'news');
 }
 
 function shareChooser(){
-  open(`${head('Share a list')}<div class="sh-body"><p class="hint" style="margin-top:0">Pick the list to share. People with the link can only look, not change anything.</p>
-  <nav class="mlist">${S.cats.map(c=>`<button data-act="share" data-id="${c.id}">${esc(c.name)}<small>${c.shareId?'Shared ':''}${ic.chev}</small></button>`).join('')}</nav></div>`,'share');
+  open(`${head('Share a list')}<div class="sh-body"><p class="hint" style="margin-top:0">Pick a list or one of its subcategories. To share one item, open it and tap Share. People with the link can only look, not change anything.</p>
+  <nav class="mlist">${S.cats.map(c=>`<button data-act="share" data-k="l:${c.id}">${esc(c.name)}<small>${c.shareId?'Shared ':''}${ic.chev}</small></button>${c.subs.map(x=>`<button class="msub" data-act="share" data-k="s:${c.id}:${x.id}">${esc(c.name)} › ${esc(x.name)}<small>${x.shareId?'Shared ':''}${ic.chev}</small></button>`).join('')}`).join('')}</nav></div>`,'share');
 }

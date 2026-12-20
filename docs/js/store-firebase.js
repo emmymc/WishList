@@ -40,7 +40,7 @@ const itemToDoc = it => ({
   imgUrl: it.img || '', imgPath: it.imgPath || '',
   need: it.need || '', when: it.when || '', where: it.where || '', store: it.store || '',
   recurring: !!it.recurring, bought: !!it.bought, gifted: !!it.gifted, giftFrom: it.giftFrom || '', boughtAt: it.boughtAt || '', rating: +it.rating || 0,
-  tags: it.tags || [], notes: it.notes || '',
+  tags: it.tags || [], notes: it.notes || '', shareId: it.shareId || '',
   createdAt: it.created || Date.now(), updatedAt: Date.now()
 });
 const docToItem = (id, d) => ({
@@ -48,9 +48,9 @@ const docToItem = (id, d) => ({
   cat: d.listId || '', sub: d.subId || '', img: d.imgUrl || '', imgPath: d.imgPath || '',
   need: d.need || '', when: d.when || '', where: d.where || '', store: d.store || '',
   recurring: !!d.recurring, bought: !!d.bought, gifted: !!d.gifted, giftFrom: d.giftFrom || '', boughtAt: d.boughtAt || '', rating: +d.rating || 0,
-  tags: d.tags || [], notes: d.notes || '', created: +d.createdAt || 0
+  tags: d.tags || [], notes: d.notes || '', shareId: d.shareId || '', created: +d.createdAt || 0
 });
-const listToDoc = c => ({ name: c.name, order: +c.order || 0, budget: +c.budget || 0, shareId: c.shareId || '', subs: (c.subs || []).map(s => ({ id: s.id, name: s.name })) });
+const listToDoc = c => ({ name: c.name, order: +c.order || 0, budget: +c.budget || 0, shareId: c.shareId || '', subs: (c.subs || []).map(s => s.shareId ? { id: s.id, name: s.name, shareId: s.shareId } : { id: s.id, name: s.name }) });
 const docToList = (id, d) => ({ id, name: d.name || '', order: +d.order || 0, budget: +d.budget || 0, shareId: d.shareId || '', subs: d.subs || [] });
 const profToDoc = p => {
   const o = {};
@@ -118,7 +118,10 @@ async function deleteDocs(refs) {
 export async function deleteAccount() {
   const u = auth.currentUser;
   const [ls, is] = await Promise.all([getDocs(lists()), getDocs(items())]);
-  for (const d of ls.docs) if (d.data().shareId) await stopShare(d.data().shareId);
+  const toks = [];
+  ls.docs.forEach(d => { const x = d.data(); if (x.shareId) toks.push(x.shareId); (x.subs || []).forEach(s => { if (s.shareId) toks.push(s.shareId) }) });
+  is.docs.forEach(d => { if (d.data().shareId) toks.push(d.data().shareId) });
+  for (const t of toks) await stopShare(t);
   await deleteDocs([...is.docs.map(d => d.ref), ...ls.docs.map(d => d.ref), uref()]);
   await deleteUser(u);
 }
@@ -183,8 +186,9 @@ export async function uploadPhoto(kind, id, dataUrl) { return { url: dataUrl, pa
 export async function deletePhoto() {}
 
 /* ---------- shared lists (view-only link, no account needed) ----------
-   shares/{token}              owner, ownerName, listName, subs, currency, active
-   shares/{token}/items/{id}   a copy of each item in the list, without private notes
+   shares/{token}              owner, ownerName, scope (list | sub | item), listName, subName, subs, currency, active
+   shares/{token}/items/{id}   a copy of each shared item, without private notes
+   `view` describes what is shared: { scope, listName, subName, subs }.
    The owner's app keeps the copy up to date whenever the list changes. */
 const shareRef = t => doc(fs, 'shares', t);
 const shareItems = t => collection(fs, 'shares', t, 'items');
@@ -196,9 +200,9 @@ const publicItem = it => ({
   recurring: !!it.recurring, bought: !!it.bought, gifted: !!it.gifted, rating: +it.rating || 0,
   tags: it.tags || [], createdAt: it.created || 0
 });
-const shareMeta = (list, profile) => ({
-  owner: user.uid, ownerName: profile.name || '', listName: list.name, currency: profile.currency || 'USD',
-  subs: (list.subs || []).map(s => ({ id: s.id, name: s.name })), active: true
+const shareMeta = (view, profile) => ({
+  owner: user.uid, ownerName: profile.name || '', scope: view.scope || 'list', listName: view.listName || '', subName: view.subName || '',
+  currency: profile.currency || 'USD', subs: (view.subs || []).map(s => ({ id: s.id, name: s.name })), active: true
 });
 
 export function newShareToken() {
@@ -206,10 +210,10 @@ export function newShareToken() {
   return Array.from(a, b => b.toString(36).padStart(2, '0')).join('').slice(0, 24);
 }
 
-export async function startShare(token, list, profile, listItems) {
-  await setDoc(shareRef(token), { ...shareMeta(list, profile), createdAt: Date.now(), updatedAt: Date.now() });
+export async function startShare(token, view, profile, listItems) {
+  await setDoc(shareRef(token), { ...shareMeta(view, profile), createdAt: Date.now(), updatedAt: Date.now() });
   mirrored[token] = { meta: '', items: {} };
-  await syncShare(token, list, profile, listItems);
+  await syncShare(token, view, profile, listItems);
 }
 
 export async function stopShare(token) {
@@ -223,14 +227,14 @@ export async function stopShare(token) {
 
 // Writes only what changed since the last sync. The first sync after opening the app
 // also removes copies of items that were deleted or moved out of the list meanwhile.
-export async function syncShare(token, list, profile, listItems) {
+export async function syncShare(token, view, profile, listItems) {
   let m = mirrored[token];
   if (!m) {
     m = mirrored[token] = { meta: '', items: {} };
     try { (await getDocs(shareItems(token))).docs.forEach(d => { m.items[d.id] = stable(d.data()) }) } catch (e) { return }
   }
   const ops = [];
-  const meta = shareMeta(list, profile), mj = JSON.stringify(meta);
+  const meta = shareMeta(view, profile), mj = JSON.stringify(meta);
   if (mj !== m.meta) ops.push(b => b.set(shareRef(token), { ...meta, updatedAt: Date.now() }, { merge: true }));
   const seen = new Set();
   for (const it of listItems) {

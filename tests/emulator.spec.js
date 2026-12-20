@@ -188,3 +188,58 @@ test('share a list by link: view only, live, private notes hidden, can be stoppe
   await guest.reload();
   await expect(guest.locator('.gone')).toBeVisible({ timeout: 10000 });
 });
+
+test('share one subcategory or one item: the guest sees only that', async ({ browser }) => {
+  const email = uniq();
+  const owner = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  await signUp(owner, email);
+  const add = async (name, sub) => {
+    await owner.click('.tabbar .tab.add');
+    await owner.fill('#itemF input[name=name]', name);
+    await owner.selectOption('#catSel', { label: 'Makeup' });
+    if (sub) await owner.selectOption('#subSel', { label: sub });
+    await owner.click('#itemF .btn.primary');
+    await expect(owner.locator('#toast')).toContainText('Added');
+  };
+  await add('Lip oil', 'Lips');
+  await add('Mascara', 'Eyes');
+  await owner.click('.lt[data-cat]:has-text("Makeup")');
+  await owner.click('.stabs [data-sub]:has-text("Lips")');
+  await owner.click('.sec [data-act=share]');
+  await owner.click('[data-act=share-start]');
+  const subTok = new URL(await owner.locator('#shareLink').inputValue({ timeout: 15000 })).searchParams.get('id');
+  await owner.keyboard.press('Escape');
+  await expect(owner.locator('.sec [data-act=share]')).toContainText('Shared');
+
+  const guest = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  await guest.goto(`/share/?id=${subTok}&emulator=1`);
+  await expect(guest.locator('.greet')).toHaveText('Lips');
+  await expect(guest.locator('.h-sub')).toContainText('From Makeup');
+  await expect(guest.locator('.grid .tile')).toHaveCount(1);
+  await expect(guest.locator('.grid .tile')).toContainText('Lip oil');
+  await expect(guest.locator('.stabs')).toHaveCount(0);
+
+  // a new item in Lips shows up for the guest; one in Eyes doesn't
+  await add('Lip liner', 'Lips');
+  await expect(guest.locator('.grid .tile')).toHaveCount(2, { timeout: 15000 });
+
+  // one item
+  await owner.click('.stabs [data-sub=all]');
+  await owner.locator('.grid .tile:has-text("Mascara")').click();
+  await owner.click('#sheetBody [data-act=share]');
+  await owner.click('[data-act=share-start]');
+  const itemTok = new URL(await owner.locator('#shareLink').inputValue({ timeout: 15000 })).searchParams.get('id');
+  const g2 = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  await g2.goto(`/share/?id=${itemTok}&emulator=1`);
+  await expect(g2.locator('.d-name')).toHaveText('Mascara');
+  await g2.keyboard.press('Escape');
+  await expect(g2.locator('.grid .tile')).toHaveCount(1);
+  await expect(g2.locator('.greet')).toHaveText('Mascara');
+
+  // deleting the item turns its link off
+  await owner.click('[data-close]').catch(() => {});
+  await owner.keyboard.press('Escape');
+  await owner.locator('.grid .tile:has-text("Mascara")').click();
+  await owner.click('[data-act=del]'); await owner.click('[data-act=del]');
+  await expect(g2.locator('.gone')).toBeVisible({ timeout: 15000 });
+});

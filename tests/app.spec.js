@@ -303,11 +303,11 @@ test('gifted items: no price or store needed, shown as Gifted, not counted as sp
 test('what’s new appears once for existing users, never again', async ({ page }) => {
   await signUp(page);
   await addItem(page, { name: 'Lip balm', list: 'Makeup' });
-  await page.evaluate(() => localStorage.removeItem('mw.news.2026-12-20'));
+  await page.evaluate(() => localStorage.removeItem('mw.news.2026-12-20b'));
   await page.reload();
   await expect(page.locator('.news')).toBeVisible();
-  await expect(page.locator('.news')).toContainText('Gifted');
-  await expect(page.locator('.news')).toContainText('Share a list');
+  await expect(page.locator('.news')).toContainText('Share just what you want');
+  await expect(page.locator('.news')).toContainText('Filter by tag');
   await page.click('.news [data-close]');
   await page.reload();
   await expect(page.locator('.greet')).toBeVisible();
@@ -327,4 +327,49 @@ test('share is easy to find on a phone', async ({ page }) => {
   await expect(page.locator('.sh-head h3')).toHaveText('Share a list');
   await page.click('.mlist [data-act=share]:has-text("Clothes")');
   await expect(page.locator('.sh-head h3')).toHaveText('Share Clothes');
+});
+
+test('share button shares the subcategory you are on, or a single item', async ({ page }) => {
+  await signUp(page);
+  await addItem(page, { name: 'Lip oil', list: 'Makeup' });
+  await page.click('.lt[data-cat]:has-text("Makeup")');
+  await page.click('.stabs [data-sub]:has-text("Lips")');
+  await page.click('.sec [data-act=share]');
+  await expect(page.locator('.sh-head h3')).toHaveText('Share Lips');
+  await expect(page.locator('#sheetBody')).toContainText('only from this subcategory');
+  await page.keyboard.press('Escape');
+  await page.click('.stabs [data-sub=all]');
+  await page.click('.sec [data-act=share]');
+  await expect(page.locator('.sh-head h3')).toHaveText('Share Makeup');
+  await page.keyboard.press('Escape');
+  await page.locator('.grid .tile:has-text("Lip oil")').click();
+  await page.click('#sheetBody [data-act=share]');
+  await expect(page.locator('.sh-head h3')).toHaveText('Share Lip oil');
+  await expect(page.locator('#sheetBody')).toContainText('of just this item');
+  await page.keyboard.press('Escape');
+  await page.click('[data-act=menu]');
+  await page.click('.mlist [data-act=share]');
+  await page.click('.mlist .msub:has-text("Makeup › Eyes")');
+  await expect(page.locator('.sh-head h3')).toHaveText('Share Eyes');
+});
+
+test('tag chips filter the current list and only show its tags', async ({ page }) => {
+  await signUp(page);
+  await addItem(page, { name: 'Red lipstick', list: 'Makeup', tags: ['mom'] });
+  await addItem(page, { name: 'Mascara', list: 'Makeup', tags: ['christmas'] });
+  await addItem(page, { name: 'Sneakers', list: 'Clothes', tags: ['gym'] });
+  await page.click('.lt[data-cat]:has-text("Makeup")');
+  const chips = page.locator('.tagf button');
+  await expect(chips).toHaveText(['#christmas', '#mom']);
+  await expect(page.locator('.grid .tile')).toHaveCount(2);
+  await page.click('.tagf [data-tagf=mom]');
+  await expect(page.locator('.tagf [data-tagf=mom]')).toHaveClass(/on/);
+  await expect(page.locator('.grid .tile')).toHaveCount(1);
+  await expect(page.locator('.grid .tile')).toContainText('Red lipstick');
+  await page.click('.tagf [data-tagf=mom]');
+  await expect(page.locator('.grid .tile')).toHaveCount(2);
+  await page.click('.lt[data-cat]:has-text("Clothes")');
+  await expect(chips).toHaveText(['#gym']);
+  await page.click('.lt[data-cat]:has-text("Gym stuff")');
+  await expect(page.locator('.tagf')).toHaveCount(0);
 });

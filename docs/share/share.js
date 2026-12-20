@@ -45,19 +45,24 @@ function tile(it) {
 
 function render() {
   if (!share || !items) return;
-  const subs = share.subs || [];
+  const scope = share.scope || 'list', whole = scope === 'list';
+  const subs = whole ? share.subs || [] : [];
   if (ui.sub !== 'all' && !subs.some(s => s.id === ui.sub)) ui.sub = 'all';
+  if (scope === 'item') ui.st = 'all';
+  const title = scope === 'sub' ? share.subName : scope === 'item' ? (items[0]?.name || share.listName) : share.listName;
+  const from = scope === 'sub' ? 'From ' + esc(share.listName) + ' · ' : '';
   const list = items.filter(i => (ui.sub === 'all' || i.subId === ui.sub) && (ui.st === 'all' || (ui.st === 'bought') === !!i.bought))
     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   const left = items.filter(i => !i.bought).length;
   const b = (v, l) => `<button class="${ui.st === v ? 'on' : ''}" data-st="${v}">${l}</button>`;
-  document.title = `${share.listName} · M Wishlist`;
+  document.title = `${title} · M Wishlist`;
   app.innerHTML = `<header class="hpanel" style="margin-top:16px"><div class="h-row"><span class="av" style="background:var(--forest);color:var(--on-forest)">${esc((share.ownerName || share.listName || '?')[0].toUpperCase())}</span>
-  <div class="h-txt"><h1 class="greet"><b>${esc(share.listName)}</b></h1><p class="h-sub">${share.ownerName ? 'Shared by ' + esc(share.ownerName) + ' · ' : ''}${items.length} item${items.length === 1 ? '' : 's'}, ${left} to buy</p>
+  <div class="h-txt"><h1 class="greet"><b>${esc(title)}</b></h1><p class="h-sub">${share.ownerName ? 'Shared by ' + esc(share.ownerName) : ''}${scope === 'item' ? '' : (share.ownerName ? ' · ' : '') + from + `${items.length} item${items.length === 1 ? '' : 's'}, ${left} to buy`}</p>
   <span class="viewonly">${ic.eye}View only</span></div></div></header>
   ${subs.length ? `<nav class="stabs" aria-label="Subcategories"><button class="${ui.sub === 'all' ? 'on' : ''}" data-sub="all">All</button>${subs.map(s => `<button class="${ui.sub === s.id ? 'on' : ''}" data-sub="${esc(s.id)}">${esc(s.name)}</button>`).join('')}</nav>` : ''}
-  <div class="listbar"><div class="mseg" role="group" aria-label="Status">${b('tobuy', 'To buy')}${b('bought', 'Bought')}${b('all', 'All')}</div></div>
+  ${scope === 'item' ? '' : `<div class="listbar"><div class="mseg" role="group" aria-label="Status">${b('tobuy', 'To buy')}${b('bought', 'Bought')}${b('all', 'All')}</div></div>`}
   ${list.length ? `<div class="grid">${list.map(tile).join('')}</div>` : `<div class="empty"><b>Nothing here</b>Try another tab.</div>`}
+  ${scope === 'item' && list[0] ? `<p class="share-tap">Tap the item to see the details</p>` : ''}
   <p class="share-foot">Made with <a href="../invite/">M Wishlist</a>. Make your own lists, it’s free.</p>`;
 }
 
@@ -75,6 +80,9 @@ function detail(id) {
   <button class="btn ghost wide" style="margin-top:8px" data-close>Close</button></div>`;
   sheet.hidden = false; sb.scrollTop = 0; document.body.style.overflow = 'hidden';
 }
+// A link to one item opens straight to that item.
+let opened = false;
+function autoOpen() { if (!opened && share && items && share.scope === 'item' && items[0]) { opened = true; detail(items[0].id) } }
 const hide = () => { sheet.hidden = true; sb.innerHTML = ''; document.body.style.overflow = '' };
 
 document.addEventListener('click', e => {
@@ -96,9 +104,9 @@ else {
   if (emulator) connectFirestoreEmulator(fs, '127.0.0.1', 8081);
   onSnapshot(doc(fs, 'shares', id), s => {
     if (!s.exists() || !s.data().active) { share = null; return gone() }
-    share = s.data(); render();
+    share = s.data(); render(); autoOpen();
   }, gone);
   onSnapshot(collection(fs, 'shares', id, 'items'), s => {
-    items = s.docs.map(d => ({ id: d.id, ...d.data() })); render();
+    items = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); autoOpen();
   }, () => {});
 }
