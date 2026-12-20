@@ -1,6 +1,6 @@
 // Offline support. App files: try the network first (so updates show up right away),
 // fall back to the saved copy when offline. Photos: use the saved copy first.
-const CACHE = 'shoplists-v7';
+const CACHE = 'shoplists-v8';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'css/fonts.css',
   'js/app.js', 'js/store.js', 'js/store-local.js', 'js/store-firebase.js', 'js/defaults.js',
@@ -37,7 +37,7 @@ self.addEventListener('fetch', e => {
   }
 
   if (url.origin !== location.origin) return;
-  e.respondWith(fetch(req).then(res => {
+  e.respondWith(fetch(req, { cache: 'no-cache' }).then(res => {
     if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)) }
     return res;
   }).catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || (req.mode === 'navigate' ? caches.match('index.html') : Response.error()))));

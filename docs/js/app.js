@@ -646,7 +646,7 @@ store.onAuth(u=>{
   applyTheme();render();
 });
 
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 
 
 /* ---------- swipe down to close a panel (phones and tablets) ---------- */
