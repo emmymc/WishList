@@ -284,7 +284,7 @@ function rerenderGrid(){
 let kind='';
 function open(html,k=''){const was=!sheet.hidden;kind=k;sb.innerHTML=html;sheet.hidden=false;sb.scrollTop=0;if(!was){sb.classList.remove('settled');clearTimeout(open.t);open.t=setTimeout(()=>sb.classList.add('settled'),320)}document.body.style.overflow='hidden'}
 function hide(){kind='';sheet.hidden=true;sb.innerHTML='';document.body.style.overflow='';sb.style.transform='';sb.style.transition='';sheet.querySelector('.scrim').style.opacity='';clearTimeout(hintT);sb.classList.remove('settled','nudge')}
-function close(){hide();render()}
+function close(){hide();render();setTimeout(reloadIfNew,400)}
 const head=t=>`<div class="sh-head"><h3>${t}</h3><button class="icon-btn" data-close aria-label="Close">${ic.x}</button></div>`;
 function menu(){
   const cnt=id=>S.items.filter(i=>i.cat===id).length;
@@ -646,7 +646,22 @@ store.onAuth(u=>{
   applyTheme();render();
 });
 
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
+/* ---------- updates: pick up a new version without the user doing anything ---------- */
+// iPhone home-screen apps often resume the old page instead of reloading it, so look for a new
+// version every time the app comes back, and reload once nothing is being typed or edited.
+let newVer=false;
+function safeToReload(){return sheet.hidden&&!(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))}
+function reloadIfNew(){if(newVer&&safeToReload()){newVer=false;location.reload()}}
+if('serviceWorker' in navigator&&location.protocol==='https:'){
+  const hadSW=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadSW){newVer=true;reloadIfNew()}});
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+    const check=()=>reg.update().catch(()=>{});
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){check();reloadIfNew()}});
+    window.addEventListener('pageshow',e=>{if(e.persisted)check()});
+    setInterval(check,30*60*1000);
+  }).catch(()=>{});
+}
 
 
 /* ---------- swipe down to close a panel (phones and tablets) ---------- */
