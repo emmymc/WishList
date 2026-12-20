@@ -144,7 +144,7 @@ test('share a list by link: view only, live, private notes hidden, can be stoppe
   await owner.fill('#itemF textarea[name=notes]', 'secret note');
   await owner.click('#itemF .btn.primary');
   await owner.click('.lt[data-cat]:has-text("Makeup")');
-  await owner.click('.stabs [data-act=share]');
+  await owner.click('.sec [data-act=share]');
   await owner.click('[data-act=share-start]');
   const link = await owner.locator('#shareLink').inputValue({ timeout: 15000 });
   const token = new URL(link).searchParams.get('id');
@@ -182,7 +182,7 @@ test('share a list by link: view only, live, private notes hidden, can be stoppe
   await expect(guest.locator('.grid .tile')).toHaveCount(2, { timeout: 10000 });
 
   // stop sharing: the link stops working
-  await owner.click('.stabs [data-act=share]');
+  await owner.click('.sec [data-act=share]');
   await owner.click('[data-act=share-stop]'); await owner.click('[data-act=share-stop]');
   await expect(guest.locator('.gone')).toContainText('isn’t active', { timeout: 10000 });
   await guest.reload();

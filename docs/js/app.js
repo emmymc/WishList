@@ -17,6 +17,7 @@ auto:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12.5" rx="2"
 eye:'<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
 chev:'<svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>',
 gift:'<svg viewBox="0 0 24 24"><rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12M12 8S10.5 3.5 8 4.5 9 8 12 8zM12 8s1.5-4.5 4-3.5S15 8 12 8z"/></svg>',
+share:'<svg viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>',
 cam:'<svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>'
 };
 const uid=()=>store.newId();
@@ -115,14 +116,14 @@ function vHome(){
   <div class="row">${themePill()}<button class="ibtn" data-act="search" aria-label="${ui.searchOn?'Close search':'Search'}">${ui.searchOn?ic.x:ic.search}</button><button class="ibtn" data-act="menu" aria-label="Menu">${ic.menu}</button></div></div>${searchBox()}</header>
   ${bigCard({title:c?`<b>${esc(c.name)}</b> to buy`:'<b>Wishlist</b> to buy',amt:money(sum),cap:c?`${left.length} of ${pool.length} items still on the list`:`${left.length} items across ${S.cats.length} lists`,list:pool,limit:c?+c.budget:+p.budget,limitLabel:{spent:spentMonth(c?c.id:undefined),text:'this month'}})}</div>
 
-  <div class="sec"><h2>Your lists</h2><button data-act="manage">Edit lists</button></div>
+  <div class="sec"><h2>Your lists</h2><span class="sec-acts"><button class="sharebtn" data-act="share" data-id="${c?c.id:''}">${ic.share}${c?(c.shareId?'Shared':'Share'):'Share'}</button><button data-act="manage">Edit lists</button></span></div>
   <div class="ltiles" role="tablist" aria-label="Lists">
     <button class="lt ${!c?'on':''}" data-cat="" role="tab" aria-selected="${!c}"><span class="lsw all"></span><b>All items</b><span>${S.items.length} item${S.items.length===1?'':'s'}</span></button>
     ${S.cats.map((k,n)=>`<button class="lt ${c&&c.id===k.id?'on':''}" data-cat="${k.id}" role="tab" aria-selected="${!!(c&&c.id===k.id)}">${sw(k.id,n)}<b>${esc(k.name)}</b><span>${cnt(k.id)} item${cnt(k.id)===1?'':'s'}</span></button>`).join('')}
     <button class="lt new" data-act="newcat"><span class="lsw plus">${ic.plus}</span><b>New list</b><span>Add a category</span></button>
   </div>
 
-  ${c?`<nav class="stabs" aria-label="Subcategories of ${esc(c.name)}"><button class="${ui.sub==='all'?'on':''}" data-sub="all">All</button>${c.subs.map(s=>`<button class="${ui.sub===s.id?'on':''}" data-sub="${s.id}">${esc(s.name)}</button>`).join('')}<button class="add" data-act="addsub" data-id="${c.id}">+ Subcategory</button><button class="add" data-act="share" data-id="${c.id}">${c.shareId?'Shared':'Share'}</button></nav>`:''}
+  ${c?`<nav class="stabs" aria-label="Subcategories of ${esc(c.name)}"><button class="${ui.sub==='all'?'on':''}" data-sub="all">All</button>${c.subs.map(s=>`<button class="${ui.sub===s.id?'on':''}" data-sub="${s.id}">${esc(s.name)}</button>`).join('')}<button class="add" data-act="addsub" data-id="${c.id}">+ Subcategory</button></nav>`:''}
 
   ${listbar()}<div id="gw">${grid(list,c?c.id:'')}</div>`;
 }
@@ -145,7 +146,7 @@ function vCats(){
   <div class="cgrid">${S.cats.map(c=>{const its=S.items.filter(i=>i.cat===c.id);const cover=its.find(i=>i.img);const n=S.cats.indexOf(c);
     return `<button class="ctile" data-cat="${c.id}" style="--ph:var(--g${n%5+1})">${cover?`<img src="${esc(cover.img)}" alt="">`:`<span class="big">${String(n+1).padStart(2,'0')}</span>`}<span class="ct"><b>${esc(c.name)}</b><span>${its.length} items · ${c.subs.length} subcategories</span></span></button>`}).join('')}
   <button class="ctile new" data-act="newcat"><span>${ic.plus}New list</span></button></div>
-  <div style="margin-top:18px"><button class="btn ghost wide" data-act="manage">${ic.edit} Edit lists & subcategories</button></div>`;
+  <div style="margin-top:18px"><button class="btn ghost wide" data-act="manage">${ic.edit} Edit lists & subcategories</button><button class="btn ghost wide" style="margin-top:8px" data-act="share" data-id="">${ic.share} Share a list</button></div>`;
 }
 function vTop(){
   const tc=ui.topCat&&catOf(ui.topCat)?ui.topCat:null;
@@ -291,7 +292,7 @@ function menu(){
   <nav class="mlist"><button data-cat="">All items<small>${S.items.length}${ic.chev}</small></button>${S.cats.map(c=>`<button data-cat="${c.id}">${esc(c.name)}<small>${cnt(c.id)}${ic.chev}</small></button>`).join('')}</nav>
   <div class="label">Appearance</div>${themeSeg()}
   <div class="label">More</div>
-  <nav class="mlist"><button data-nav="recur">Recurring purchases<small>${ic.chev}</small></button><button data-nav="top">Top rated<small>${ic.chev}</small></button><button data-act="manage">Manage categories<small>${ic.chev}</small></button><button data-nav="profile">Profile & settings<small>${ic.chev}</small></button><button data-act="invite">Invite friends<small>${ic.chev}</small></button></nav></div>`,'menu');
+  <nav class="mlist"><button data-nav="recur">Recurring purchases<small>${ic.chev}</small></button><button data-nav="top">Top rated<small>${ic.chev}</small></button><button data-act="share" data-id="">Share a list<small>${ic.chev}</small></button><button data-act="manage">Manage categories<small>${ic.chev}</small></button><button data-nav="profile">Profile & settings<small>${ic.chev}</small></button><button data-act="invite">Invite friends<small>${ic.chev}</small></button></nav></div>`,'menu');
 }
 function filters(){
   const g=(grp,opts,cls='')=>`<div class="mseg ${cls}">${opts.map(([v,l,c=''])=>`<button class="${c} ${ui[grp]===v?'on':''}" data-f="${grp}:${v}">${l}</button>`).join('')}</div>`;
@@ -434,6 +435,7 @@ function catSheet(id,focus){
   <form class="addrow" data-newsub="${c.id}"><input class="in" name="n" required placeholder="Add a subcategory" aria-label="New subcategory" data-autofocus><button class="btn acc">Add</button></form></div>
   ${budOn()?`<label class="f"><span>Monthly budget for ${esc(c.name)} (optional)</span><input class="in" type="number" min="0" step="1" inputmode="decimal" data-bud="${c.id}" value="${c.budget||''}" placeholder="No limit"></label>`:''}
   <button class="btn primary wide" data-close>Done</button>
+  <button class="btn ghost wide" style="margin-top:8px" data-act="share" data-id="${c.id}">${ic.share} ${c.shareId?'Shared · manage link':'Share this list'}</button>
   <button class="btn danger wide" style="margin-top:8px" data-act="delcat" data-id="${c.id}">Delete this list</button></div>`,'cat:'+id);
   if(focus)sb.querySelector('[data-autofocus]')?.focus();
 }
@@ -457,7 +459,7 @@ document.addEventListener('click',e=>{
   if(d.act==='search'){ui.searchOn=!ui.searchOn;if(!ui.searchOn)ui.q='';ui.focusQ=ui.searchOn;render();return}
   if(d.tq!==undefined){const w=$('#tsw');if(w.classList.contains('closing'))return;if(!w.classList.contains('open')){tswOpen();return}tswPick(+d.tq);return}
   if(d.act==='menu'){menu();return}
-  if(d.act==='share'){shareSheet(d.id);return}
+  if(d.act==='share'){if(d.id)shareSheet(d.id);else shareChooser();return}
   if(d.act==='share-start'){startSharing(d.id,t);return}
   if(d.act==='share-send'){const c=catOf(d.id),u=shareUrl(c.shareId);if(navigator.share)navigator.share({title:c.name+' · M Wishlist',text:(S.profile.name?S.profile.name+'’s ':'')+c.name+' list',url:u}).catch(()=>{});else copyLink(u);return}
   if(d.act==='share-copy'){copyLink(shareUrl(catOf(d.id).shareId));return}
@@ -702,7 +704,7 @@ function bindAvatar(){const av=$('#avIn');if(av)av.onchange=()=>{const t=av;if(t
 
 /* ---------- share a list by private, view-only link ---------- */
 const shareUrl=t=>new URL('share/?id='+encodeURIComponent(t),location.href.split('#')[0]).href;
-function copyLink(u){(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('Link copied')).catch(()=>{const i=$('#shareLink');if(i){i.select();toast('Select the link and copy it')}})}
+function copyLink(u){const legacy=()=>{const i=$('#shareLink');let ok=false;if(i){i.focus();i.select();i.setSelectionRange(0,u.length);try{ok=document.execCommand('copy')}catch(e){}}toast(ok?'Link copied':'Press and hold the link to copy it')};(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('Link copied')).catch(legacy)}
 function shareSheet(id){
   const c=catOf(id);if(!c)return;
   const on=!!c.shareId;
@@ -731,7 +733,12 @@ function whatsNew(){
   if(!S.items.length||!sheet.hidden)return; // brand-new accounts don't need it
   open(`${head('What’s new')}<div class="sh-body news">
   <div class="nrow"><span class="nic">${ic.gift}</span><span><b>Gifted</b>Mark things you got as a gift. No price or store needed, and you can note who it was from.</span></div>
-  <div class="nrow"><span class="nic">${ic.link}</span><span><b>Share a list</b>Open a list and tap <em>Share</em> to send a private, view-only link. No account needed to see it.</span></div>
+  <div class="nrow"><span class="nic">${ic.link}</span><span><b>Share a list</b>Tap <em>Share</em> on Home (next to Edit lists) to send a private, view-only link. No account needed to see it.</span></div>
   <div class="nrow"><span class="nic"><svg viewBox="0 0 24 24"><path d="M12 5v13M6 12l6 6 6-6"/></svg></span><span><b>Swipe down to close</b>Pull any card down to go back.</span></div>
   <button class="btn primary wide" data-close style="margin-top:8px">Got it</button></div>`,'news');
+}
+
+function shareChooser(){
+  open(`${head('Share a list')}<div class="sh-body"><p class="hint" style="margin-top:0">Pick the list to share. People with the link can only look, not change anything.</p>
+  <nav class="mlist">${S.cats.map(c=>`<button data-act="share" data-id="${c.id}">${esc(c.name)}<small>${c.shareId?'Shared ':''}${ic.chev}</small></button>`).join('')}</nav></div>`,'share');
 }

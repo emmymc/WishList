@@ -425,3 +425,8 @@ button:disabled{opacity:.6;cursor:progress}
 .nic{flex:none;width:40px;height:40px;border-radius:14px;display:grid;place-items:center;background:var(--g1);color:var(--forest)}
 .nic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #storeWrap[hidden]+label{grid-column:1/-1}
+
+.sec-acts{display:flex;align-items:center;gap:14px}
+.sec .sharebtn{display:inline-flex;align-items:center;gap:5px}
+.sec .sharebtn svg,.btn svg.sh{width:16px;height:16px}
+.sec .sharebtn svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}

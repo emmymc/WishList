@@ -36,7 +36,7 @@ test('new account starts with the four lists and no items', async ({ page }) => 
   await expect(page.locator('.grid .tile')).toHaveCount(0);
   await expect(page.locator('text=Sample items')).toHaveCount(0);
   await page.click('.lt[data-cat]:has-text("Clothes")');
-  await expect(page.locator('.stabs button')).toHaveText(['All', 'Tops', 'Bottoms', 'Dresses', 'Shoes', 'Accessories', '+ Subcategory', 'Share']);
+  await expect(page.locator('.stabs button')).toHaveText(['All', 'Tops', 'Bottoms', 'Dresses', 'Shoes', 'Accessories', '+ Subcategory']);
   expect(errors).toEqual([]);
 });
 
@@ -313,4 +313,18 @@ test('what’s new appears once for existing users, never again', async ({ page 
   await expect(page.locator('.greet')).toBeVisible();
   await page.waitForTimeout(500);
   await expect(page.locator('.news')).toHaveCount(0);
+});
+
+test('share is easy to find on a phone', async ({ page }) => {
+  await signUp(page);
+  await page.click('.lt[data-cat]:has-text("Makeup")');
+  await expect(page.locator('.sec [data-act=share]')).toBeInViewport();
+  await page.click('.sec [data-act=share]');
+  await expect(page.locator('.sh-head h3')).toHaveText('Share Makeup');
+  await page.keyboard.press('Escape');
+  await page.click('[data-act=menu]');
+  await page.click('.mlist [data-act=share]');
+  await expect(page.locator('.sh-head h3')).toHaveText('Share a list');
+  await page.click('.mlist [data-act=share]:has-text("Clothes")');
+  await expect(page.locator('.sh-head h3')).toHaveText('Share Clothes');
 });
