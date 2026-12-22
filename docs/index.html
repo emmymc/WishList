@@ -24,13 +24,24 @@
 <link rel="modulepreload" href="js/vendor/firebase.js">
 </head>
 <body>
+<header class="topnav" hidden>
+  <button class="tlogo" data-act="gohome"><img src="icons/icon-rounded-256.png" alt="" width="30" height="30">M Wishlist</button>
+  <nav aria-label="Main">
+    <button data-nav="home">Home</button><button data-nav="cats">Lists</button><button data-nav="recur">Recurring</button><button data-nav="top">Favorites</button><button data-act="share" data-id="">Share</button>
+  </nav>
+  <div class="tright">
+    <button class="tsearch" data-act="search-open"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search items or #tags</button>
+    <button class="tadd" data-add=""><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add item</button>
+    <button class="tav" data-nav="profile" aria-label="Profile & settings"></button>
+  </div>
+</header>
 <main class="wrap" id="app"></main>
 
 <nav class="tabbar" aria-label="Main" hidden>
   <button class="tab" data-nav="home"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
   <button class="tab" data-nav="cats"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Lists</button>
   <button class="tab add" data-add="" aria-label="Add item"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-  <button class="tab" data-nav="top"><svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>Top</button>
+  <button class="tab" data-nav="top"><svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>Favorites</button>
   <button class="tab" data-nav="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Profile</button>
 </nav>
 

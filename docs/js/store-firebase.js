@@ -35,7 +35,7 @@ const items = () => collection(fs, 'users', user.uid, 'items');
 
 /* ---------- field mapping: app shape <-> Firestore documents ---------- */
 const itemToDoc = it => ({
-  name: it.name, price: +it.price || 0, link: it.link || '',
+  name: it.name, price: +it.price || 0, cur: it.cur || '', link: it.link || '',
   listId: it.cat || '', subId: it.sub || '',
   imgUrl: it.img || '', imgPath: it.imgPath || '',
   need: it.need || '', when: it.when || '', where: it.where || '', store: it.store || '',
@@ -44,7 +44,7 @@ const itemToDoc = it => ({
   createdAt: it.created || Date.now(), updatedAt: Date.now()
 });
 const docToItem = (id, d) => ({
-  id, name: d.name || '', price: +d.price || 0, link: d.link || '',
+  id, name: d.name || '', price: +d.price || 0, cur: d.cur || '', link: d.link || '',
   cat: d.listId || '', sub: d.subId || '', img: d.imgUrl || '', imgPath: d.imgPath || '',
   need: d.need || '', when: d.when || '', where: d.where || '', store: d.store || '',
   recurring: !!d.recurring, bought: !!d.bought, gifted: !!d.gifted, giftFrom: d.giftFrom || '', boughtAt: d.boughtAt || '', rating: +d.rating || 0,
@@ -195,7 +195,7 @@ const shareItems = t => collection(fs, 'shares', t, 'items');
 const mirrored = {};
 const stable = o => JSON.stringify(o, Object.keys(o).sort());
 const publicItem = it => ({
-  name: it.name, price: +it.price || 0, link: it.link || '', subId: it.sub || '', imgUrl: it.img || '',
+  name: it.name, price: +it.price || 0, currency: it.cur || '', link: it.link || '', subId: it.sub || '', imgUrl: it.img || '',
   need: it.need || '', when: it.when || '', where: it.where || '', store: it.store || '',
   recurring: !!it.recurring, bought: !!it.bought, gifted: !!it.gifted, rating: +it.rating || 0,
   tags: it.tags || [], createdAt: it.created || 0

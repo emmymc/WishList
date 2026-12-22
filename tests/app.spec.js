@@ -14,7 +14,7 @@ async function signUp(page, name = 'Mereysa', email = 'me@example.com', pw = 'se
 }
 
 async function addItem(page, { name, price = '', list, photo = false, bought = false, recurring = false, tags = [] }) {
-  await page.click('.tabbar .tab.add');
+  await page.locator('.tabbar .tab.add, .topnav .tadd').locator('visible=true').click();
   const f = page.locator('#itemF');
   await expect(f).toBeVisible();
   if (photo) { await page.setInputFiles('#imgIn', PHOTO); await expect(page.locator('#drop img')).toBeVisible() }
@@ -55,11 +55,11 @@ test('add, buy, rate, edit and delete an item', async ({ page }) => {
   await expect(page.locator('.stars button.on')).toHaveCount(5);
   await closeSheet(page);
 
-  await page.click('.tab[data-nav=top]');
+  await page.locator('.tab[data-nav=top], .topnav [data-nav=top]').locator('visible=true').first().click();
   await expect(page.locator('.tgroup h3').first()).toContainText('Loved');
   await expect(page.locator('.grid .tile')).toContainText('★ 5');
 
-  await page.click('.tab[data-nav=home]');
+  await page.locator('.tab[data-nav=home], .topnav [data-nav=home]').locator('visible=true').first().click();
   await page.click('.mseg [data-f="st:bought"]');
   await page.locator('.grid .tile').first().click();
   await page.click('.actions [data-act=edit]:has-text("Edit")');
@@ -81,7 +81,7 @@ test('recurring purchases fill themselves and can be restocked', async ({ page }
   await addItem(page, { name: 'Gentle cleanser', price: 18, list: 'Skincare', recurring: true });
   await addItem(page, { name: 'Mascara', price: 26, list: 'Makeup', recurring: true, bought: true });
   await closeSheet(page);
-  await page.click('.tab[data-nav=cats]');
+  await page.locator('.tab[data-nav=cats], .topnav [data-nav=cats]').locator('visible=true').first().click();
   await expect(page.locator('.rcard')).toContainText('2 items');
   await page.click('.rcard');
   await expect(page.locator('.tgroup h3')).toContainText(['To restock', 'In stock']);
@@ -126,7 +126,7 @@ test('typed text is shown as text, never run as code', async ({ page }) => {
 
 test('log in, wrong password, forgot password, sign out', async ({ page }) => {
   await signUp(page);
-  await page.click('.tab[data-nav=profile]');
+  await page.locator('.tab[data-nav=profile], .topnav [data-nav=profile]').locator('visible=true').first().click();
   await page.click('[data-act=account]');
   await page.click('[data-act=signout]');
   await page.click('[data-act=signout]');
@@ -151,7 +151,7 @@ test('log in, wrong password, forgot password, sign out', async ({ page }) => {
 
 test('account: change password, change email, delete account', async ({ page }) => {
   await signUp(page);
-  await page.click('.tab[data-nav=profile]');
+  await page.locator('.tab[data-nav=profile], .topnav [data-nav=profile]').locator('visible=true').first().click();
   await page.click('[data-act=account]');
   await page.click('[data-act=acc-pass]');
   await page.fill('#passF input[name=cur]', 'secret1');
@@ -185,7 +185,7 @@ test('account: change password, change email, delete account', async ({ page }) 
 
 test('profile, currency, budget and theme are saved', async ({ page }) => {
   await signUp(page);
-  await page.click('.tab[data-nav=profile]');
+  await page.locator('.tab[data-nav=profile], .topnav [data-nav=profile]').locator('visible=true').first().click();
   await page.fill('#pf input[name=tagline]', 'Curating slowly, buying well.');
   await page.click('#pf .btn.primary');
   await page.click('[data-act=currency]');
@@ -234,7 +234,7 @@ test('screenshot of each main screen', async ({ page }, info) => {
   await addItem(page, { name: 'Skin tint SPF 30', price: 38, list: 'Makeup', photo: true });
   await addItem(page, { name: 'Linen shirt', price: 78, list: 'Clothes' });
   for (const v of ['home', 'cats', 'top', 'profile']) {
-    await page.click(`.tab[data-nav=${v}]`);
+    await page.locator(`.tab[data-nav=${v}], .topnav [data-nav=${v}]`).locator('visible=true').first().click();
     await page.screenshot({ path: `test-results/shots/${info.project.name}-${v}.png` });
   }
   await page.click('[data-act=account]');
@@ -275,7 +275,7 @@ test('swipe down closes an item, and the hint shows only the first time', async 
 
 test('gifted items: no price or store needed, shown as Gifted, not counted as spending', async ({ page }) => {
   await signUp(page);
-  await page.click('.tabbar .tab.add');
+  await page.locator('.tabbar .tab.add, .topnav .tadd').locator('visible=true').click();
   await page.fill('#itemF input[name=name]', 'Perfume');
   await page.locator('label.sw:has(#giftSw)').click();
   await expect(page.locator('#boughtWrap')).toBeHidden();
@@ -303,11 +303,11 @@ test('gifted items: no price or store needed, shown as Gifted, not counted as sp
 test('what’s new appears once for existing users, never again', async ({ page }) => {
   await signUp(page);
   await addItem(page, { name: 'Lip balm', list: 'Makeup' });
-  await page.evaluate(() => localStorage.removeItem('mw.news.2026-12-20b'));
+  await page.evaluate(() => localStorage.removeItem('mw.news.2026-12-22'));
   await page.reload();
   await expect(page.locator('.news')).toBeVisible();
-  await expect(page.locator('.news')).toContainText('Share just what you want');
-  await expect(page.locator('.news')).toContainText('Filter by tag');
+  await expect(page.locator('.news')).toContainText('Two currencies');
+  await expect(page.locator('.news')).toContainText('Favorites');
   await page.click('.news [data-close]');
   await page.reload();
   await expect(page.locator('.greet')).toBeVisible();
@@ -323,7 +323,7 @@ test('share is easy to find on a phone', async ({ page }) => {
   await expect(page.locator('.sh-head h3')).toHaveText('Share Makeup');
   await page.keyboard.press('Escape');
   await page.click('[data-act=menu]');
-  await page.click('.mlist [data-act=share]');
+  await page.click('.dnav [data-act=share]');
   await expect(page.locator('.sh-head h3')).toHaveText('Share a list');
   await page.click('.mlist [data-act=share]:has-text("Clothes")');
   await expect(page.locator('.sh-head h3')).toHaveText('Share Clothes');
@@ -348,7 +348,7 @@ test('share button shares the subcategory you are on, or a single item', async (
   await expect(page.locator('#sheetBody')).toContainText('of just this item');
   await page.keyboard.press('Escape');
   await page.click('[data-act=menu]');
-  await page.click('.mlist [data-act=share]');
+  await page.click('.dnav [data-act=share]');
   await page.click('.mlist .msub:has-text("Makeup › Eyes")');
   await expect(page.locator('.sh-head h3')).toHaveText('Share Eyes');
 });
@@ -372,4 +372,53 @@ test('tag chips filter the current list and only show its tags', async ({ page }
   await expect(chips).toHaveText(['#gym']);
   await page.click('.lt[data-cat]:has-text("Gym stuff")');
   await expect(page.locator('.tagf')).toHaveCount(0);
+});
+
+test('side menu, greeting goes Home, Favorites', async ({ page }, info) => {
+  await signUp(page);
+  await page.click('[data-act=menu]');
+  await expect(page.locator('#sheet')).toHaveClass(/drawer/);
+  await expect(page.locator('.dlists button[data-cat]')).toHaveCount(5);
+  await page.click('.dnav [data-nav=top]');
+  await expect(page.locator('.greet')).toHaveText('Favorites');
+  await page.locator('.tab[data-nav=home], .topnav [data-nav=home]').locator('visible=true').first().click();
+  await page.click('.lt[data-cat]:has-text("Makeup")');
+  await page.click('.hpanel .hhome');
+  await expect(page.locator('.lt.on')).toContainText('All items');
+  await page.click('[data-act=menu]');
+  await page.click('.dlists [data-cat]:has-text("Clothes")');
+  await expect(page.locator('#sheet')).toBeHidden();
+  await expect(page.locator('.lt.on')).toContainText('Clothes');
+  if (info.project.name === 'desktop') {
+    await expect(page.locator('.topnav')).toBeVisible();
+    await expect(page.locator('.tabbar')).toBeHidden();
+  } else {
+    await expect(page.locator('.tabbar')).toBeVisible();
+    await expect(page.locator('.tabbar')).toContainText('Favorites');
+  }
+});
+
+test('second currency is optional, per item, and totals stay separate', async ({ page }) => {
+  await signUp(page);
+  await page.locator('.tab[data-nav=profile], .topnav [data-nav=profile]').locator('visible=true').first().click();
+  await page.click('[data-act=currency]'); await page.fill('#curQ', 'DOP'); await page.click('[data-cur=DOP]');
+  // off by default: no picker
+  await page.locator('.tabbar .tab.add, .topnav .tadd').locator('visible=true').click();
+  await expect(page.locator('.curseg')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.locator('label.sw:has(#dualTog)').click();
+  await expect(page.locator('[data-act=currency2]')).toContainText('USD');
+  await addItem(page, { name: 'Shampoo', price: 500, list: 'Makeup' });
+  await page.locator('.tabbar .tab.add, .topnav .tadd').locator('visible=true').click();
+  await page.click('.curseg label[for=cur-USD]');
+  await page.locator('#itemF input[name=name]').fill('Lip oil');
+  await page.locator('#itemF input[name=price]').fill('24');
+  await page.locator('#itemF .btn.primary').click();
+  await page.locator('.tab[data-nav=home], .topnav [data-nav=home]').locator('visible=true').first().click();
+  await expect(page.locator('.c-amt')).toContainText('RD$500');
+  await expect(page.locator('.c-amt2')).toHaveText('+ US$24');
+  await expect(page.locator('.grid .tile:has-text("Lip oil")')).toContainText('US$24');
+  // next new item remembers the last currency
+  await page.locator('.tabbar .tab.add, .topnav .tadd').locator('visible=true').click();
+  await expect(page.locator('#cur-USD')).toBeChecked();
 });

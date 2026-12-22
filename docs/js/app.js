@@ -18,6 +18,10 @@ eye:'<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 1
 chev:'<svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>',
 gift:'<svg viewBox="0 0 24 24"><rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12M12 8S10.5 3.5 8 4.5 9 8 12 8zM12 8s1.5-4.5 4-3.5S15 8 12 8z"/></svg>',
 share:'<svg viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>',
+home:'<svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>',
+grid:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>',
+user:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
+invite:'<svg viewBox="0 0 24 24"><path d="M15 19a6 6 0 0 0-12 0M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM19 8v6M16 11h6"/></svg>',
 cam:'<svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>'
 };
 const uid=()=>store.newId();
@@ -37,8 +41,10 @@ let curNames;try{curNames=new Intl.DisplayNames(['en'],{type:'currency'})}catch(
 const curName=c=>{try{return curNames?curNames.of(c):c}catch(e){return c}};
 let ALLCUR;try{ALLCUR=Intl.supportedValuesOf('currency')}catch(e){ALLCUR=[...COMMON,'AUD','JPY','CHF','CNY','INR','KRW','GTQ','CRC','HNL','NIO','PAB','JMD','TTD','UYU','BOB','PYG','HTG']}
 if(!ALLCUR.includes('DOP'))ALLCUR.push('DOP');
-function money(n){const v=Number(n)||0,c=S.profile.currency||'USD',d=v%1?2:0;
-  try{if(SYM[c])return (v<0?'-':'')+SYM[c]+new Intl.NumberFormat(undefined,{minimumFractionDigits:d,maximumFractionDigits:d}).format(Math.abs(v));
+function money(n,cur){const v=Number(n)||0,c=cur||S.profile.currency||'USD',d=v%1?2:0;
+  // with pesos and dollars side by side, show dollars as US$ so they can't be mixed up
+  const sy=c==='USD'&&S.profile.currency!=='USD'&&(S.profile.dualOn||cur)?'US$':SYM[c];
+  try{if(sy)return (v<0?'-':'')+sy+new Intl.NumberFormat(undefined,{minimumFractionDigits:d,maximumFractionDigits:d}).format(Math.abs(v));
   return new Intl.NumberFormat(undefined,{style:'currency',currency:c,currencyDisplay:'narrowSymbol',maximumFractionDigits:d}).format(v)}catch(e){return c+' '+v}}
 const catOf=id=>S.cats.find(c=>c.id===id);
 const subName=it=>{const c=catOf(it.cat);const s=c&&c.subs.find(x=>x.id===it.sub);return s?s.name:''};
@@ -52,7 +58,7 @@ function tile(it,o={}){
   ${it.img?`<img src="${esc(it.img)}" alt="" loading="lazy">`:`<span class="ph">${esc(it.name.trim()[0]||'·').toUpperCase()}</span>`}
   ${it.need==='need'&&!it.bought?'<i class="dot" title="Need"></i>':''}
   ${it.bought&&!o.stars&&!o.recur?`<i class="chk">${it.gifted?ic.gift:ic.check}</i>`:''}${it.recurring&&!o.recur?`<i class="rec" title="Recurring">${ic.rec}</i>`:''}
-  <span class="cap"><b>${esc(it.name)}</b>${o.recur?`<em class="ago">${ago(it.boughtAt).replace('Bought ','')}</em>`:o.stars?`<span class="st">★ ${it.rating}</span>`:`<em>${it.gifted?'Gifted':money(it.price)}</em>`}</span></button>`;
+  <span class="cap"><b>${esc(it.name)}</b>${o.recur?`<em class="ago">${ago(it.boughtAt).replace('Bought ','')}</em>`:o.stars?`<span class="st">★ ${it.rating}</span>`:`<em>${it.gifted?'Gifted':money(it.price,it.cur)}</em>`}</span></button>`;
 }
 function filtered(list){
   const q=ui.q.trim().toLowerCase(),tq=q.startsWith('#')?q.slice(1):null;
@@ -87,7 +93,16 @@ function listbar(){
   <button class="ibtn" data-act="filters" aria-label="Filter and sort" title="Filter and sort">${ic.sliders}${k?`<span class="badge">${k}</span>`:''}</button></div>`;
 }
 const quick=()=>ui.st==='tobuy'&&ui.pr==='all'&&ui.tm==='all'?'tobuy':ui.st==='tobuy'&&ui.pr==='need'&&ui.tm==='now'?'neednow':ui.st==='bought'&&ui.pr==='all'&&ui.tm==='all'?'bought':'';
-const spentMonth=(cid)=>{const m=today().slice(0,7);return S.items.filter(i=>i.bought&&!i.gifted&&(!cid||i.cat===cid)&&(i.boughtAt||'').startsWith(m)).reduce((a,i)=>a+(+i.price||0),0)};
+/* two currencies: each item may carry its own (it.cur); '' means the main currency */
+const mainCur=()=>S.profile.currency||'USD';
+const icur=i=>i.cur||mainCur();
+const isMain=i=>icur(i)===mainCur();
+const dualOn=()=>!!(S.profile.dualOn&&S.profile.currency2&&S.profile.currency2!==mainCur());
+const curSym=c=>money(0,c).replace(/[\d.,\s]/g,'')||c;
+// adds up prices per currency, main currency first
+function sums(list){const m=new Map([[mainCur(),0]]);list.forEach(i=>{const c=icur(i);m.set(c,(m.get(c)||0)+(+i.price||0))});return m}
+function moneyAll(list){const m=sums(list),parts=[...m].filter(([c,v],k)=>k===0||v).map(([c,v])=>money(v,c));return parts.join(' + ')}
+const spentMonth=(cid)=>{const m=today().slice(0,7);return S.items.filter(i=>i.bought&&!i.gifted&&isMain(i)&&(!cid||i.cat===cid)&&(i.boughtAt||'').startsWith(m)).reduce((a,i)=>a+(+i.price||0),0)};
 const budOn=()=>!!S.profile.budgetOn;
 function budStrip(label,spent,limit){
   if(!budOn()||!(limit>0))return '';
@@ -105,8 +120,11 @@ function bigCard({title,amt,cap,list,limit,limitLabel}){
   let bar;
   if(budOn()&&limit>0){const sp=limitLabel.spent,over=sp>limit;
     bar=`<div class="c-bar ${over?'over':''}"><i style="width:${Math.min(100,sp/limit*100)}%"></i></div><div class="c-lbl"><span>${money(sp)} of ${money(limit)} · ${limitLabel.text}</span><span>${over?money(sp-limit)+' over':money(limit-sp)+' left'}</span></div>`}
-  else{const bv=bought.filter(i=>!i.gifted).reduce((a,i)=>a+(+i.price||0),0),tv=bv+left.reduce((a,i)=>a+(+i.price||0),0);
-    bar=`<div class="c-bar"><i style="width:${tv?bv/tv*100:0}%"></i></div><div class="c-lbl"><span>${money(bv)} bought so far</span><span>of ${money(tv)}</span></div>`}
+  else{const bl=bought.filter(i=>!i.gifted),all=[...bl,...left];
+    // the bar follows the main currency, or the other one if nothing is priced in the main one
+    const ms=sums(all),c=ms.get(mainCur())?mainCur():([...ms].find(([k,v])=>v)||[mainCur()])[0];
+    const bv=bl.filter(i=>icur(i)===c).reduce((a,i)=>a+(+i.price||0),0),tv=ms.get(c)||0;
+    bar=`<div class="c-bar"><i style="width:${tv?bv/tv*100:0}%"></i></div><div class="c-lbl"><span>${moneyAll(bl)} bought so far</span><span>of ${moneyAll(all)}</span></div>`}
   const q=quick(),need=left.filter(i=>i.need==='need'&&i.when==='now').length;
   return `<section class="bcard"><div class="c-top"><div><div class="c-ttl">${title}</div><div class="c-amt">${amt}</div><div class="c-cap">${cap}</div></div>${ring(pct)}</div>${bar}
   <div class="c-chips"><button class="${q==='tobuy'?'on':''}" data-quick="tobuy"><b>${left.length}</b> to buy</button><button class="${q==='neednow'?'on':''}" data-quick="neednow"><i class="dot2"></i><b>${need}</b> needed now</button><button class="${q==='bought'?'on':''}" data-quick="bought"><b>${bought.length}</b> bought</button></div></section>`;
@@ -115,14 +133,15 @@ function vHome(){
   const p=S.profile,c=ui.cat?catOf(ui.cat):null;
   if(ui.cat&&!c)ui.cat=null;
   const pool=c?S.items.filter(i=>i.cat===c.id):S.items;
-  const left=pool.filter(i=>!i.bought),sum=left.reduce((a,i)=>a+(+i.price||0),0);
+  const left=pool.filter(i=>!i.bought),sm=sums(left),others=[...sm].slice(1).filter(([c,v])=>v);
+  const amt=money(sm.get(mainCur()))+(others.length?`<span class="c-amt2">${others.map(([c,v])=>'+ '+money(v,c)).join(' ')}</span>`:'');
   const tagsHtml=tagFilter(),list=filtered(viewList());
   const cnt=id=>S.items.filter(i=>i.cat===id).length;
   const sw=(cid,n)=>{const cov=S.items.find(i=>i.cat===cid&&i.img);return `<span class="lsw" style="--ph:var(--g${n%5+1})">${cov?`<img src="${esc(cov.img)}" alt="">`:''}</span>`};
-  return `<div class="hgrid"><header class="hpanel"><div class="h-row"><button class="av" data-nav="profile" aria-label="Profile">${p.avatar?`<img src="${esc(p.avatar)}" alt="">`:esc((p.name||'?')[0].toUpperCase())}</button>
-  <div class="h-txt"><h1 class="greet">Hello, <b>${esc(p.name||'you')}</b></h1><p class="h-sub">${esc(p.tagline||'Everything you have your eye on, in one place.')}</p></div>
+  return `<div class="hgrid"><header class="hpanel"><div class="h-row"><button class="av" data-act="gohome" aria-label="Home">${p.avatar?`<img src="${esc(p.avatar)}" alt="">`:esc((p.name||'?')[0].toUpperCase())}</button>
+  <button class="h-txt hhome" data-act="gohome" aria-label="Home"><h1 class="greet">Hello, <b>${esc(p.name||'you')}</b></h1><p class="h-sub">${esc(p.tagline||'Everything you have your eye on, in one place.')}</p></button>
   <div class="row">${themePill()}<button class="ibtn" data-act="search" aria-label="${ui.searchOn?'Close search':'Search'}">${ui.searchOn?ic.x:ic.search}</button><button class="ibtn" data-act="menu" aria-label="Menu">${ic.menu}</button></div></div>${searchBox()}</header>
-  ${bigCard({title:c?`<b>${esc(c.name)}</b> to buy`:'<b>Wishlist</b> to buy',amt:money(sum),cap:c?`${left.length} of ${pool.length} items still on the list`:`${left.length} items across ${S.cats.length} lists`,list:pool,limit:c?+c.budget:+p.budget,limitLabel:{spent:spentMonth(c?c.id:undefined),text:'this month'}})}</div>
+  ${bigCard({title:c?`<b>${esc(c.name)}</b> to buy`:'<b>Wishlist</b> to buy',amt,cap:c?`${left.length} of ${pool.length} items still on the list`:`${left.length} items across ${S.cats.length} lists`,list:pool,limit:c?+c.budget:+p.budget,limitLabel:{spent:spentMonth(c?c.id:undefined),text:'this month'}})}</div>
 
   <div class="sec"><h2>Your lists</h2><span class="sec-acts">${(()=>{const k=c?(ui.sub!=='all'&&c.subs.some(x=>x.id===ui.sub)?`s:${c.id}:${ui.sub}`:'l:'+c.id):'',T=k&&shareTarget(k);return `<button class="sharebtn" data-act="share" data-k="${k}">${ic.share}${T&&T.tok?'Shared':'Share'}</button>`})()}<button data-act="manage">Edit lists</button></span></div>
   <div class="ltiles" role="tablist" aria-label="Lists">
@@ -154,7 +173,7 @@ function vCats(){
   <div class="cgrid">${S.cats.map(c=>{const its=S.items.filter(i=>i.cat===c.id);const cover=its.find(i=>i.img);const n=S.cats.indexOf(c);
     return `<button class="ctile" data-cat="${c.id}" style="--ph:var(--g${n%5+1})">${cover?`<img src="${esc(cover.img)}" alt="">`:`<span class="big">${String(n+1).padStart(2,'0')}</span>`}<span class="ct"><b>${esc(c.name)}</b><span>${its.length} items · ${c.subs.length} subcategories</span></span></button>`}).join('')}
   <button class="ctile new" data-act="newcat"><span>${ic.plus}New list</span></button></div>
-  <div style="margin-top:18px"><button class="btn ghost wide" data-act="manage">${ic.edit} Edit lists & subcategories</button><button class="btn ghost wide" style="margin-top:8px" data-act="share" data-id="">${ic.share} Share a list</button></div>`;
+  <div class="cacts"><button class="btn ghost wide" data-act="manage">${ic.edit} Edit lists & subcategories</button><button class="btn ghost wide" data-act="share" data-id="">${ic.share} Share a list</button></div>`;
 }
 function vTop(){
   const tc=ui.topCat&&catOf(ui.topCat)?ui.topCat:null;
@@ -167,7 +186,7 @@ function vTop(){
   const groups=[['Loved',5,5],['Really good',4,4],['It was okay',1,3]];
   const avg=rated.length?(rated.reduce((a,i)=>a+i.rating,0)/rated.length).toFixed(1):'–';
   const cname=tc?esc(catOf(tc).name):'';
-  return `<header class="hpanel"><div class="h-row"><span class="av star">${ic.star}</span><div class="h-txt"><h1 class="greet"><b>Top</b> rated</h1><p class="h-sub">${rated.length} rated${tc?' in '+cname:''} · ${avg} average</p></div></div></header>
+  return `<header class="hpanel"><div class="h-row"><span class="av star">${ic.star}</span><div class="h-txt"><h1 class="greet"><b>Favorites</b></h1><p class="h-sub">Your best rated buys · ${rated.length} rated${tc?' in '+cname:''} · ${avg} average</p></div></div></header>
   <div class="sec"><h2>Your lists</h2></div>
   <div class="ltiles" role="tablist" aria-label="Lists">
     <button class="lt ${!tc?'on':''}" data-topcat="" role="tab" aria-selected="${!tc}"><span class="lsw all"></span><b>All</b><span>${rc()} rated</span></button>
@@ -181,17 +200,18 @@ function vTop(){
 function vProfile(){
   const p=S.profile,m=today().slice(0,7);
   const bought=S.items.filter(i=>i.bought);
-  const spent=bought.filter(i=>(i.boughtAt||'').startsWith(m)).reduce((a,i)=>a+(+i.price||0),0);
+  const spent=bought.filter(i=>!i.gifted&&isMain(i)&&(i.boughtAt||'').startsWith(m)).reduce((a,i)=>a+(+i.price||0),0);
   const rated=bought.filter(i=>i.rating);const avg=rated.length?(rated.reduce((a,i)=>a+i.rating,0)/rated.length).toFixed(1):'–';
-  return `<section class="hero" style="display:flex;gap:18px;align-items:flex-end">
+  return `<div class="pwrap"><section class="hero" style="display:flex;gap:18px;align-items:flex-end">
   <label class="avatar" aria-label="Change photo">${p.avatar?`<img src="${esc(p.avatar)}" alt="">`:esc((p.name||'?')[0].toUpperCase())}<input type="file" accept="image/*" id="avIn"></label>
   <div><p class="hi">Profile</p><h1>${esc(p.name||'You')}</h1><p class="sub">${esc(p.tagline||'')}</p></div></section>
   <div class="stats"><div><b>${S.items.length}</b><span>items</span></div><div><b>${bought.length}</b><span>bought</span></div><div><b>${avg}</b><span>avg rating</span></div></div>
   <form id="pf" style="margin-top:18px">
-  <label class="f"><span>Name</span><input class="in" name="name" value="${esc(p.name)}"></label>
-  <label class="f"><span>Tagline</span><input class="in" name="tagline" value="${esc(p.tagline)}"></label>
-  <div class="f"><span>Currency</span><button type="button" class="in curbtn" data-act="currency"><span><b>${esc(p.currency)}</b> · ${esc(curName(p.currency))}</span><span class="cursym">${esc(money(0).replace(/[\d.,\s]/g,'')||p.currency)}</span></button></div>
-  </div>
+  <div class="pf2"><label class="f"><span>Name</span><input class="in" name="name" value="${esc(p.name)}"></label>
+  <label class="f"><span>Tagline</span><input class="in" name="tagline" value="${esc(p.tagline)}"></label></div>
+  <div class="f"><span>Currency</span><button type="button" class="in curbtn" data-act="currency"><span><b>${esc(p.currency)}</b> · ${esc(curName(p.currency))}</span><span class="cursym">${esc(curSym(p.currency))}</span></button></div>
+  <label class="sw"><span>Use a second currency<small>Optional. For people who shop in two currencies, like pesos and dollars. Each item gets its own currency, and totals show each one separately.</small></span><input type="checkbox" id="dualTog" ${p.dualOn?'checked':''}></label>
+  ${p.dualOn?`<div class="f"><span>Second currency</span><button type="button" class="in curbtn" data-act="currency2">${p.currency2?`<span><b>${esc(p.currency2)}</b> · ${esc(curName(p.currency2))}</span><span class="cursym">${esc(curSym(p.currency2))}</span>`:'<span>Pick a currency</span>'}</button></div>`:''}
   <button class="btn primary wide">Save profile</button></form>
   <div class="label">Appearance</div>
   <div class="box"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:12px"><span><b>Theme</b><p>Auto follows your device's setting.</p></span>${themeSeg()}</div></div>
@@ -202,7 +222,7 @@ function vProfile(){
   <p style="margin:16px 0 4px">Per list (optional)</p>
   <div class="blist">${S.cats.map(c=>`<label>${esc(c.name)}<input class="in" type="number" min="0" step="1" inputmode="decimal" data-bud="${c.id}" value="${c.budget||''}" placeholder="No limit"></label>`).join('')}</div>`:''}</div>
   <div class="label">Account & security</div>
-  <button class="acard" data-act="account"><span class="av">${p.avatar?`<img src="${esc(p.avatar)}" alt="">`:esc((p.name||'?')[0].toUpperCase())}</span><span class="rc-t"><b>${esc(p.email||'No email yet')}</b><span>Email, password, login sessions</span></span>${ic.chev}</button>
+  <button class="acard" data-act="account"><span class="av">${p.avatar?`<img src="${esc(p.avatar)}" alt="">`:esc((p.name||'?')[0].toUpperCase())}</span><span class="rc-t"><b>${esc(p.email||'No email yet')}</b><span>Email, password, login sessions</span></span>${ic.chev}</button></div>
 `;
 }
 
@@ -216,7 +236,7 @@ function budgetToast(it){
 function applyTheme(){let t='auto';try{t=(S&&S.profile.theme)||localStorage.getItem('shoplists.theme')||'auto'}catch(e){}const r=document.documentElement;if(t==='auto')r.removeAttribute('data-mode');else r.dataset.mode=t}
 function themeSeg(){const t=S.profile.theme||'auto';return `<div class="mseg theme" role="radiogroup" aria-label="Appearance">${[['auto','Auto',ic.auto],['light','Light',ic.sun],['dark','Dark',ic.moon]].map(([v,l,i])=>`<button class="${t===v?'on':''}" data-theme-set="${v}" role="radio" aria-checked="${t===v}">${i}${l}</button>`).join('')}</div>`}
 function vWelcome(){
-  const tiles=[['--x:6%;--y:14%;--s:118px;--r:-9deg;--c:#899770;--d:-1s',ic.star,'Top rated'],
+  const tiles=[['--x:6%;--y:14%;--s:118px;--r:-9deg;--c:#899770;--d:-1s',ic.star,'Favorites'],
     ['--x:50%;--y:4%;--s:104px;--r:7deg;--c:#B8C89D;--tc:#2B3A22;--d:-3s',ic.check,'Bought'],
     ['--x:30%;--y:44%;--s:132px;--r:4deg;--c:#33452A;--tc:#F4F7EE;--d:-5s',ic.rec,'Restock'],
     ['--x:68%;--y:38%;--s:96px;--r:-6deg;--c:#B76E7C;--d:-2s',ic.link,'Wishlist'],
@@ -274,12 +294,13 @@ function tswPick(k){const w=$('#tsw'),tr=w.querySelector('.ttrack'),P=+tr.style.
     setTimeout(()=>{tswClose();setTimeout(()=>{tswBusy=false;if(pend)refresh()},620)},140)},680);
 }
 function render(){
-  const out=!me;$('.tabbar').hidden=out||!S;
+  const out=!me;$('.tabbar').hidden=out||!S;$('.topnav').hidden=out||!S;document.body.classList.toggle('signed',!out&&!!S);
   if(out&&authKnown){app.innerHTML=vWelcome();return}
   if(!S){app.innerHTML=`<div class="loading" role="status"><img src="icons/icon-rounded-256.png" alt="" width="56" height="56"><span>${me?'Loading your lists…':''}</span></div>`;return}
   const v={home:vHome,cat:vHome,recur:vRecur,cats:vCats,top:vTop,profile:vProfile}[ui.view];
   app.innerHTML=v();
-  document.querySelectorAll('.tab[data-nav]').forEach(t=>t.classList.toggle('on',t.dataset.nav===ui.view||(ui.view==='recur'&&t.dataset.nav==='cats')));
+  document.querySelectorAll('.tab[data-nav],.topnav [data-nav]').forEach(t=>t.classList.toggle('on',t.dataset.nav===ui.view||(ui.view==='recur'&&t.dataset.nav==='cats'&&!t.closest('.topnav'))));
+  const tav=$('.topnav .tav');if(tav)tav.innerHTML=S.profile.avatar?`<img src="${esc(S.profile.avatar)}" alt="">`:esc((S.profile.name||'?')[0].toUpperCase());
   if(ui.focusQ){ui.focusQ=false;$('#q')?.focus()}
   bindAvatar();
 }
@@ -290,17 +311,22 @@ function rerenderGrid(){
 
 /* sheets */
 let kind='';
-function open(html,k=''){const was=!sheet.hidden;kind=k;sb.innerHTML=html;sheet.hidden=false;sb.scrollTop=0;if(!was){sb.classList.remove('settled');clearTimeout(open.t);open.t=setTimeout(()=>sb.classList.add('settled'),320)}document.body.style.overflow='hidden'}
-function hide(){kind='';sheet.hidden=true;sb.innerHTML='';document.body.style.overflow='';sb.style.transform='';sb.style.transition='';sheet.querySelector('.scrim').style.opacity='';clearTimeout(hintT);sb.classList.remove('settled','nudge')}
+function open(html,k=''){const was=!sheet.hidden;kind=k;sheet.classList.toggle('drawer',k==='menu');sb.innerHTML=html;sheet.hidden=false;sb.scrollTop=0;if(!was){sb.classList.remove('settled');clearTimeout(open.t);open.t=setTimeout(()=>sb.classList.add('settled'),320)}document.body.style.overflow='hidden'}
+function hide(){kind='';sheet.hidden=true;sheet.classList.remove('drawer');sb.innerHTML='';document.body.style.overflow='';sb.style.transform='';sb.style.transition='';sheet.querySelector('.scrim').style.opacity='';clearTimeout(hintT);sb.classList.remove('settled','nudge')}
 function close(){hide();render();setTimeout(reloadIfNew,400)}
 const head=t=>`<div class="sh-head"><h3>${t}</h3><button class="icon-btn" data-close aria-label="Close">${ic.x}</button></div>`;
 function menu(){
-  const cnt=id=>S.items.filter(i=>i.cat===id).length;
-  open(`${head('Menu')}<div class="sh-body"><div class="label" style="margin-top:0">Lists</div>
-  <nav class="mlist"><button data-cat="">All items<small>${S.items.length}${ic.chev}</small></button>${S.cats.map(c=>`<button data-cat="${c.id}">${esc(c.name)}<small>${cnt(c.id)}${ic.chev}</small></button>`).join('')}</nav>
-  <div class="label">Appearance</div>${themeSeg()}
-  <div class="label">More</div>
-  <nav class="mlist"><button data-nav="recur">Recurring purchases<small>${ic.chev}</small></button><button data-nav="top">Top rated<small>${ic.chev}</small></button><button data-act="share" data-id="">Share a list<small>${ic.chev}</small></button><button data-act="manage">Manage categories<small>${ic.chev}</small></button><button data-nav="profile">Profile & settings<small>${ic.chev}</small></button><button data-act="invite">Invite friends<small>${ic.chev}</small></button></nav></div>`,'menu');
+  const p=S.profile,cnt=id=>S.items.filter(i=>i.cat===id).length;
+  const sw=(cid,n)=>{const cov=S.items.find(i=>(!cid||i.cat===cid)&&i.img);return `<span class="lsw" style="--ph:var(--g${n%5+1})">${cov?`<img src="${esc(cov.img)}" alt="">`:''}</span>`};
+  const on=id=>ui.view==='home'&&(ui.cat||'')===id?'on':'';
+  const go=(nav,icon,label,act='')=>`<button class="dgo ${!act&&ui.view===nav?'on':''}" ${act?`data-act="${act}"`:`data-nav="${nav}"`}>${icon}<span>${label}</span></button>`;
+  open(`<div class="dhead"><button class="av" data-nav="profile" aria-label="Profile">${p.avatar?`<img src="${esc(p.avatar)}" alt="">`:esc((p.name||'?')[0].toUpperCase())}</button><div><b>${esc(p.name||'You')}</b><span>${S.items.length} item${S.items.length===1?'':'s'} · ${S.cats.length} list${S.cats.length===1?'':'s'}</span></div><button class="icon-btn" data-close aria-label="Close menu">${ic.x}</button></div>
+  <div class="dbody"><div class="dlabel">Your lists</div>
+  <nav class="dlists"><button class="${on('')}" data-cat="">${sw('',0)}<span>All items</span><small>${S.items.length}</small></button>${S.cats.map((c,n)=>`<button class="${on(c.id)}" data-cat="${c.id}">${sw(c.id,n)}<span>${esc(c.name)}</span><small>${cnt(c.id)}</small></button>`).join('')}
+  <button class="dnew" data-act="newcat"><span class="lsw plus">${ic.plus}</span><span>New list</span></button></nav>
+  <div class="dlabel">Go to</div>
+  <nav class="dnav">${go('recur',ic.rec,'Recurring purchases')}${go('top',ic.star,'Favorites')}${go('','' +ic.share,'Share','share')}${go('',ic.edit,'Edit lists','manage')}${go('profile',ic.user,'Profile & settings')}${go('',ic.invite,'Invite friends','invite')}</nav>
+  <div class="dfoot">${themeSeg()}</div></div>`,'menu');
 }
 function filters(){
   const g=(grp,opts,cls='')=>`<div class="mseg ${cls}">${opts.map(([v,l,c=''])=>`<button class="${c} ${ui[grp]===v?'on':''}" data-f="${grp}:${v}">${l}</button>`).join('')}</div>`;
@@ -318,7 +344,7 @@ function detail(id){
   const it=S.items.find(i=>i.id===id);if(!it)return;cur=id;
   const c=catOf(it.cat),sn=subName(it);
   open(`<div class="d-img" style="--ph:var(--g${shade(it.id)})">${it.img?`<img src="${esc(it.img)}" alt="">`:`<span class="ph">${esc(it.name[0]||'').toUpperCase()}</span>`}<button class="icon-btn d-close" data-close aria-label="Close">${ic.x}</button></div>
-  <div class="sh-body"><p class="crumb">${esc(c?c.name:'Uncategorised')}${sn?' · '+esc(sn):''}</p><h2 class="d-name">${esc(it.name)}</h2><p class="d-price">${it.gifted?`Gifted${it.giftFrom?' by '+esc(it.giftFrom):''}${+it.price?' · '+money(it.price):''}`:money(it.price)}</p>
+  <div class="sh-body"><p class="crumb">${esc(c?c.name:'Uncategorised')}${sn?' · '+esc(sn):''}</p><h2 class="d-name">${esc(it.name)}</h2><p class="d-price">${it.gifted?`Gifted${it.giftFrom?' by '+esc(it.giftFrom):''}${+it.price?' · '+money(it.price,it.cur):''}`:money(it.price,it.cur)}</p>
   <div class="tags">${it.need?`<span class="tag ${it.need==='need'?'need':''}">${it.need==='need'?'Need':'Want'}</span>`:''}${WHEN[it.when]?`<span class="tag">${WHEN[it.when]}</span>`:''}${it.where||it.store?`<span class="tag">${[it.where==='online'?'Online':it.where==='store'?'In store':'',esc(it.store||'')].filter(Boolean).join(' · ')}</span>`:''}${it.recurring?'<span class="tag">Recurring</span>':''}${it.gifted?'<span class="tag">Gifted</span>':it.bought?'<span class="tag">Bought</span>':''}</div>
   ${it.notes?`<p class="notes">${esc(it.notes)}</p>`:''}
   ${(it.tags||[]).length?`<div class="htags">${it.tags.map(t=>`<button data-tagq="${esc(t)}">#${esc(t)}</button>`).join('')}</div>`:''}
@@ -340,7 +366,10 @@ function form(it,preCat,preset={}){
   ${formImg?'<button type="button" class="btn ghost sm" style="margin-top:8px" data-act="rmimg">Remove photo</button>':''}
   <div style="height:16px"></div>
   <div class="np"><label class="f"><span>Item name</span><input class="in" name="name" required value="${esc(e.name)}" placeholder="e.g. Hydrating toner"></label>
-  <label class="f"><span>Price</span><input class="in" name="price" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(e.price)}" placeholder="0.00"></label></div>
+  ${(()=>{const m=mainCur(),c2=e.cur&&e.cur!==m?e.cur:S.profile.currency2,show=dualOn()||(e.cur&&e.cur!==m);
+    let pick=e.cur||'';if(!it){try{pick=localStorage.getItem('mw.lastCur')||''}catch(x){}}if(pick!==c2)pick=m;
+    const inp=`<input class="in" name="price" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(e.price)}" placeholder="0.00">`;
+    return show?`<div class="f pricef"><span>Price</span><div class="pricecur"><div class="curseg" role="radiogroup" aria-label="Currency">${[m,c2].map(c=>`<input type="radio" name="cur" id="cur-${c}" value="${c}" ${pick===c?'checked':''}><label for="cur-${c}">${esc(curSym(c))}</label>`).join('')}</div>${inp}</div></div>`:`<label class="f"><span>Price</span>${inp}</label>`})()}</div>
 
   <div class="two"><label class="f"><span>List</span><select class="in" name="cat" id="catSel">${S.cats.map(c=>`<option value="${c.id}" ${c.id===e.cat?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
   <label class="f"><span>Subcategory</span><select class="in" name="sub" id="subSel">${subOpts(e.cat,e.sub)}</select></label></div>
@@ -379,10 +408,12 @@ function manage(){
   <nav class="mlist">${S.cats.map(c=>`<button data-act="opencat" data-id="${c.id}">${esc(c.name)}<small>${c.subs.length} sub${c.subs.length===1?'':'s'}${ic.chev}</small></button>`).join('')}</nav>
   <div style="margin-top:14px"><button class="btn acc wide" data-act="newcat">${ic.plus} New list</button></div></div>`,'manage');
 }
-function curSheet(){
-  const row=c=>`<button data-cur="${c}" class="${c===S.profile.currency?'on':''}"><span><b>${c}</b> · ${esc(curName(c))}</span><small>${c===S.profile.currency?ic.check:''}</small></button>`;
+let curFor='currency';
+function curSheet(which='currency'){
+  curFor=which;const sel=S.profile[which];
+  const row=c=>`<button data-cur="${c}" class="${c===sel?'on':''}"><span><b>${c}</b> · ${esc(curName(c))}</span><small>${c===sel?ic.check:''}</small></button>`;
   const rest=ALLCUR.filter(c=>!COMMON.includes(c));
-  open(`${head('Currency')}<div class="sh-body"><label class="search" style="margin:0 0 14px">${ic.search}<input id="curQ" type="search" placeholder="Search, e.g. peso or DOP" aria-label="Search currencies" data-autofocus></label>
+  open(`${head(which==='currency2'?'Second currency':'Currency')}<div class="sh-body"><label class="search" style="margin:0 0 14px">${ic.search}<input id="curQ" type="search" placeholder="Search, e.g. peso or DOP" aria-label="Search currencies" data-autofocus></label>
   <div id="curList"><div class="label" style="margin-top:0">Common</div><nav class="mlist">${COMMON.map(row).join('')}</nav>
   <div class="label">All currencies</div><nav class="mlist">${rest.map(row).join('')}</nav></div></div>`,'currency');
 }
@@ -465,6 +496,8 @@ document.addEventListener('click',e=>{
   if('cat' in d){hide();const was=ui.view;ui.view='home';ui.cat=d.cat||null;ui.sub='all';ui.tag='';render();if(was!=='home')scrollTo(0,0);$('.lt.on')?.scrollIntoView({block:'nearest',inline:'center',behavior:was==='home'?'smooth':'auto'});return}
   if(d.sub){ui.sub=d.sub;render();return}
   if(d.f||d.sort){if(d.sort)ui.sort=d.sort;else{const[g,v]=d.f.split(':');ui[g]=v}render();if(kind==='filters')filters();return}
+  if(d.act==='gohome'){hide();Object.assign(ui,{view:'home',cat:null,sub:'all',tag:'',q:'',searchOn:false});render();scrollTo({top:0,behavior:'smooth'});return}
+  if(d.act==='search-open'){hide();Object.assign(ui,{view:'home',searchOn:true,focusQ:true});render();scrollTo(0,0);return}
   if(d.act==='search'){ui.searchOn=!ui.searchOn;if(!ui.searchOn)ui.q='';ui.focusQ=ui.searchOn;render();return}
   if(d.tq!==undefined){const w=$('#tsw');if(w.classList.contains('closing'))return;if(!w.classList.contains('open')){tswOpen();return}tswPick(+d.tq);return}
   if(d.act==='menu'){menu();return}
@@ -495,7 +528,8 @@ document.addEventListener('click',e=>{
   if(d.rmtag){formTags=formTags.filter(t=>t!==d.rmtag);drawTags();return}
   if(d.quick){Object.assign(ui,{tobuy:{st:'tobuy',pr:'all',tm:'all'},neednow:{st:'tobuy',pr:'need',tm:'now'},bought:{st:'bought',pr:'all',tm:'all'}}[d.quick]);render();$('.listbar')?.scrollIntoView({behavior:'smooth',block:'start'});return}
   if(d.act==='currency'){curSheet();return}
-  if(d.cur){S.profile.currency=d.cur;store.saveProfile({currency:d.cur});close();toast('Currency: '+d.cur+' · '+curName(d.cur));return}
+  if(d.act==='currency2'){curSheet('currency2');return}
+  if(d.cur){const k=curFor;S.profile[k]=d.cur;store.saveProfile({[k]:d.cur});close();toast((k==='currency2'?'Second currency: ':'Currency: ')+d.cur+' · '+curName(d.cur));return}
   if(d.act==='newcat'){newCat();return}
   if(d.act==='addsub'){catSheet(d.id,true);return}
   if(d.act==='editcat'||d.act==='opencat'){catSheet(d.id,false);return}
@@ -531,6 +565,7 @@ document.addEventListener('change',e=>{
   if(t.id==='subSel'){const on=t.value==='__new';$('#newSubWrap').hidden=!on;if(on)$('#newSubIn').focus()}
   if(t.dataset.rename){const c=catOf(t.dataset.rename);if(t.value.trim()){c.name=t.value.trim();store.saveList(c);render();sb.querySelector('.sh-head h3').textContent='Edit '+c.name;toast('Renamed')}}
   if(t.id==='imgIn'&&t.files[0])resize(t.files[0],800,u=>{formImg=u;const d=$('#drop');d.querySelector('span')?.remove();d.querySelector('img')?.remove();d.insertAdjacentHTML('afterbegin',`<img src="${u}" alt="">`)});
+  if(t.id==='dualTog'){const patch={dualOn:t.checked};if(t.checked&&(!S.profile.currency2||S.profile.currency2===mainCur()))patch.currency2=mainCur()==='USD'?'DOP':'USD';Object.assign(S.profile,patch);store.saveProfile(patch);render();toast(t.checked?'Second currency is on: '+S.profile.currency2:'Second currency is off');return}
   if(t.id==='budTog'){S.profile.budgetOn=t.checked;store.saveProfile({budgetOn:t.checked});render();toast(t.checked?'Budgeting is on':'Budgeting is off')}
   if(t.dataset.bud){const v=parseFloat(t.value)||0;if(t.dataset.bud==='total'){S.profile.budget=v;store.saveProfile({budget:v})}else{const c=catOf(t.dataset.bud);if(c){c.budget=v;store.saveList(c)}}render();toast('Budget saved')}
 });
@@ -615,6 +650,7 @@ async function saveItemForm(f,fd){
   if(sub==='__new'){const nm=(fd.get('newsub')||'').trim();sub='';if(nm){const c=catOf(fd.get('cat'));const ex=c.subs.find(s=>s.name.toLowerCase()===nm.toLowerCase());if(ex)sub=ex.id;else{const ns={id:uid(),name:nm};c.subs.push(ns);store.saveList(c);sub=ns.id}}}
   const pendTag=$('#tagIn')?.value.trim();if(pendTag)pendTag.split(/,+/).map(normTag).filter(Boolean).forEach(t=>{if(!formTags.includes(t))formTags.push(t)});
   const v={where:fd.get('where')||'',store:(fd.get('store')||'').trim(),tags:[...formTags],name:fd.get('name').trim(),price:parseFloat(fd.get('price'))||0,link:(l=>l?(/^https?:\/\//i.test(l)?l:'https://'+l):'')(fd.get('link').trim()),cat:fd.get('cat'),sub,need:fd.get('need')||'',when:fd.get('when')||'',recurring:fd.get('recurring')==='on',bought,gifted,giftFrom:gifted?(fd.get('giftFrom')||'').trim():'',notes:fd.get('notes').trim()};
+  if(fd.get('cur')){const c=fd.get('cur');v.cur=c===mainCur()?'':c;try{localStorage.setItem('mw.lastCur',c)}catch(x){}}
   if(gifted){v.where='';v.store='';v.need='';v.when=''}
   if(!v.name)return;
   const id=was?was.id:uid();
@@ -679,7 +715,11 @@ let drag=null,hintT=0;
 const scrimEl=()=>sheet.querySelector('.scrim');
 const EASE='cubic-bezier(.65,0,.35,1)';
 function dropHint(){const h=sb.querySelector('.swhint');if(!h)return;clearTimeout(hintT);sb.classList.remove('nudge');h.classList.add('out');setTimeout(()=>h.remove(),400)}
+let dsx=null;
+sb.addEventListener('touchstart',e=>{if(sheet.classList.contains('drawer'))dsx={x:e.touches[0].clientX,y:e.touches[0].clientY}},{passive:true});
+sb.addEventListener('touchend',e=>{if(!dsx||!sheet.classList.contains('drawer'))return;const t=e.changedTouches[0],dx=t.clientX-dsx.x,dy=t.clientY-dsx.y;dsx=null;if(dx<-60&&Math.abs(dx)>Math.abs(dy)*1.5)hide()},{passive:true});
 sb.addEventListener('touchstart',e=>{
+  if(sheet.classList.contains('drawer'))return;
   dropHint();
   if(e.touches.length!==1||sb.scrollTop>0||e.target.closest('input,textarea,select,.trow,.tagbox'))return;
   drag={y:e.touches[0].clientY,x:e.touches[0].clientX,t:Date.now(),dy:0,on:false,last:e.touches[0].clientY,lt:Date.now(),v:0};
@@ -767,18 +807,19 @@ let shareT=0;
 function syncShares(){clearTimeout(shareT);shareT=setTimeout(()=>{if(!S)return;allShareTargets().forEach(T=>store.syncShare(T.tok,T.view,S.profile,T.items()).catch(e=>console.warn('share sync',e)))},800)}
 
 /* ---------- "What's new": shown once per device after an update ---------- */
-const NEWS_KEY='mw.news.2026-12-20b';
+const NEWS_KEY='mw.news.2026-12-22';
 function whatsNew(){
   let seen=true;try{seen=!!localStorage.getItem(NEWS_KEY)}catch(e){}
   if(seen)return;
   try{localStorage.setItem(NEWS_KEY,'1')}catch(e){}
   if(!S.items.length||!sheet.hidden)return; // brand-new accounts don't need it
-  const fresh=(()=>{try{return !localStorage.getItem('mw.news.2026-12-20')}catch(e){return true}})(); // missed the last popup too
+  const missed=(()=>{try{return !localStorage.getItem('mw.news.2026-12-20b')}catch(e){return true}})(); // missed the last popup too
   open(`${head('What’s new')}<div class="sh-body news">
-  <div class="nrow"><span class="nic">${ic.link}</span><span><b>Share just what you want</b>Tap <em>Share</em> on Home to send a whole list, or pick a subcategory first to share only that one. To share a single item, open it and tap <em>Share this item</em>.</span></div>
-  <div class="nrow"><span class="nic"><svg viewBox="0 0 24 24"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></svg></span><span><b>Filter by tag</b>Your tags now show as buttons under the subcategories. Tap one to see only those items, and tap it again to clear it.</span></div>
-  ${fresh?`<div class="nrow"><span class="nic">${ic.gift}</span><span><b>Gifted</b>Mark things you got as a gift. No price or store needed, and you can note who it was from.</span></div>
-  <div class="nrow"><span class="nic"><svg viewBox="0 0 24 24"><path d="M12 5v13M6 12l6 6 6-6"/></svg></span><span><b>Swipe down to close</b>Pull any card down to go back.</span></div>`:''}
+  <div class="nrow"><span class="nic">${ic.menu}</span><span><b>A real side menu</b>Tap the menu button to open your lists and pages from the side. Tap your photo or greeting to go back Home.</span></div>
+  <div class="nrow"><span class="nic"><svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/><circle cx="12" cy="12" r="8"/></svg></span><span><b>Two currencies</b>Shop in pesos and dollars? Turn on <em>Use a second currency</em> in Profile, then pick the currency for each item.</span></div>
+  <div class="nrow"><span class="nic">${ic.star}</span><span><b>Favorites</b>Top is now called Favorites: your best rated buys.</span></div>
+  <div class="nrow"><span class="nic">${ic.moon}</span><span><b>Clearer dark mode</b>Brighter text and borders so everything is easier to read.</span></div>
+  ${missed?`<div class="nrow"><span class="nic">${ic.share}</span><span><b>Share just what you want</b>Share a whole list, one subcategory, or a single item. Tags now show as buttons to filter your list.</span></div>`:''}
   <button class="btn primary wide" data-close style="margin-top:8px">Got it</button></div>`,'news');
 }
 

@@ -10,7 +10,7 @@ export const DEFAULT_LISTS = [
 }));
 
 export const DEFAULT_PROFILE = {
-  name: '', tagline: '', avatar: '', currency: 'USD', theme: 'auto', budgetOn: false, budget: 0
+  name: '', tagline: '', avatar: '', currency: 'USD', theme: 'auto', budgetOn: false, budget: 0, dualOn: false, currency2: ''
 };
 
 export const newId = () => {

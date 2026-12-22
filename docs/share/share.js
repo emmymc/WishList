@@ -22,8 +22,8 @@ const WHEN = { now: 'Buy now', soon: 'Soon', later: 'Someday' };
 let share = null, items = null;
 const ui = { sub: 'all', st: 'tobuy' };
 
-function money(n) {
-  const v = Number(n) || 0, c = share?.currency || 'USD', d = v % 1 ? 2 : 0;
+function money(n, cur) {
+  const v = Number(n) || 0, c = cur || share?.currency || 'USD', d = v % 1 ? 2 : 0;
   try {
     if (SYM[c]) return SYM[c] + new Intl.NumberFormat(undefined, { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
     return new Intl.NumberFormat(undefined, { style: 'currency', currency: c, currencyDisplay: 'narrowSymbol', maximumFractionDigits: d }).format(v);
@@ -40,7 +40,7 @@ function tile(it) {
   ${it.imgUrl ? `<img src="${esc(it.imgUrl)}" alt="" loading="lazy">` : `<span class="ph">${esc((it.name.trim()[0] || '·').toUpperCase())}</span>`}
   ${it.need === 'need' && !it.bought ? '<i class="dot" title="Need"></i>' : ''}
   ${it.bought ? `<i class="chk">${it.gifted ? ic.gift : ic.check}</i>` : ''}${it.recurring ? `<i class="rec" title="Recurring">${ic.rec}</i>` : ''}
-  <span class="cap"><b>${esc(it.name)}</b><em>${it.gifted ? 'Gifted' : money(it.price)}</em></span></button>`;
+  <span class="cap"><b>${esc(it.name)}</b><em>${it.gifted ? 'Gifted' : money(it.price, it.currency)}</em></span></button>`;
 }
 
 function render() {
@@ -72,7 +72,7 @@ function detail(id) {
   const where = [it.where === 'online' ? 'Online' : it.where === 'store' ? 'In store' : '', esc(it.store || '')].filter(Boolean).join(' · ');
   sb.innerHTML = `<div class="d-img" style="--ph:var(--g${shade(it.id)})">${it.imgUrl ? `<img src="${esc(it.imgUrl)}" alt="">` : `<span class="ph">${esc((it.name[0] || '').toUpperCase())}</span>`}<button class="icon-btn d-close" data-close aria-label="Close">${ic.x}</button></div>
   <div class="sh-body"><p class="crumb">${esc(share.listName)}${sn ? ' · ' + esc(sn) : ''}</p><h2 class="d-name">${esc(it.name)}</h2>
-  <p class="d-price">${it.gifted ? 'Gifted' + (+it.price ? ' · ' + money(it.price) : '') : money(it.price)}</p>
+  <p class="d-price">${it.gifted ? 'Gifted' + (+it.price ? ' · ' + money(it.price, it.currency) : '') : money(it.price, it.currency)}</p>
   <div class="tags">${it.need ? `<span class="tag ${it.need === 'need' ? 'need' : ''}">${it.need === 'need' ? 'Need' : 'Want'}</span>` : ''}${WHEN[it.when] ? `<span class="tag">${WHEN[it.when]}</span>` : ''}${where ? `<span class="tag">${where}</span>` : ''}${it.recurring ? '<span class="tag">Recurring</span>' : ''}${it.gifted ? '<span class="tag">Gifted</span>' : it.bought ? '<span class="tag">Bought</span>' : ''}</div>
   ${(it.tags || []).length ? `<div class="htags">${it.tags.map(t => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}
   ${it.bought && it.rating ? `<div class="box"><div class="row" style="justify-content:space-between"><b>Rating</b><div class="stars">${[1, 2, 3, 4, 5].map(n => `<span class="${n <= it.rating ? 'on' : ''}" style="display:inline-grid">${ic.star}</span>`).join('')}</div></div></div>` : ''}
