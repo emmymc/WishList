@@ -300,6 +300,8 @@ function render(){
   const v={home:vHome,cat:vHome,recur:vRecur,cats:vCats,top:vTop,profile:vProfile}[ui.view];
   app.innerHTML=v();
   document.querySelectorAll('.tab[data-nav],.topnav [data-nav]').forEach(t=>t.classList.toggle('on',t.dataset.nav===ui.view||(ui.view==='recur'&&t.dataset.nav==='cats'&&!t.closest('.topnav'))));
+  const mav=$('.minibar .mav');if(mav)mav.innerHTML=S.profile.avatar?`<img src="${esc(S.profile.avatar)}" alt="">`:esc((S.profile.name||'?')[0].toUpperCase());
+  miniBar();
   const tav=$('.topnav .tav');if(tav)tav.innerHTML=S.profile.avatar?`<img src="${esc(S.profile.avatar)}" alt="">`:esc((S.profile.name||'?')[0].toUpperCase());
   if(ui.focusQ){ui.focusQ=false;$('#q')?.focus()}
   bindAvatar();
@@ -709,6 +711,11 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
   }).catch(()=>{});
 }
 
+
+/* ---------- slim bar with the menu that appears once the header scrolls away (phones and tablets) ---------- */
+function miniBar(){const m=$('.minibar');if(!m)return;const h=$('.hpanel'),gone=h?h.getBoundingClientRect().bottom<8:scrollY>90;
+  const show=!!(me&&S)&&gone;if(m.hidden===!show)return;m.hidden=!show;document.body.classList.toggle('mb',show)}
+let mbT=0;addEventListener('scroll',()=>{if(mbT)return;mbT=requestAnimationFrame(()=>{mbT=0;miniBar()})},{passive:true});
 
 /* ---------- swipe down to close a panel (phones and tablets) ---------- */
 let drag=null,hintT=0;

@@ -513,3 +513,15 @@ button:disabled{opacity:.6;cursor:progress}
 .cacts{margin-top:18px;display:grid;gap:8px}
 @media(min-width:700px){.cacts{display:flex;justify-content:center;gap:12px}.cacts .btn.wide{width:auto;padding:0 24px}}
 @media(min-width:1024px){.toast{top:78px}}
+
+/* ---------- slim bar with the menu once you scroll down (phones and tablets) ---------- */
+.minibar{position:fixed;top:0;left:0;right:0;z-index:22;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) max(4vw,16px) 8px;background:light-dark(rgba(255,255,255,.92),rgba(30,41,24,.94));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line);animation:mbIn .2s ease-out}
+.minibar[hidden]{display:none}
+@keyframes mbIn{from{transform:translateY(-100%)}}
+.mb-me{flex:1;display:flex;align-items:center;gap:10px;border:0;background:none;padding:0;color:inherit;text-align:left;min-width:0}
+.mb-me b{font-weight:700;font-size:16px;letter-spacing:-.01em}
+.mav{width:34px;height:34px;border-radius:11px;background:var(--g1);overflow:hidden;display:grid;place-items:center;font-weight:600;font-size:14px;color:var(--forest);flex:none}
+.mav img{width:100%;height:100%;object-fit:cover}
+.minibar .ibtn{width:40px;height:40px}
+@media(min-width:1024px){.minibar{display:none!important}}
+@media(max-width:1023px){body.mb .toast{top:calc(66px + env(safe-area-inset-top))}}

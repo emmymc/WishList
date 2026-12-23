@@ -322,7 +322,7 @@ test('share is easy to find on a phone', async ({ page }) => {
   await page.click('.sec [data-act=share]');
   await expect(page.locator('.sh-head h3')).toHaveText('Share Makeup');
   await page.keyboard.press('Escape');
-  await page.click('[data-act=menu]');
+  await page.click('.hpanel [data-act=menu]');
   await page.click('.dnav [data-act=share]');
   await expect(page.locator('.sh-head h3')).toHaveText('Share a list');
   await page.click('.mlist [data-act=share]:has-text("Clothes")');
@@ -347,7 +347,7 @@ test('share button shares the subcategory you are on, or a single item', async (
   await expect(page.locator('.sh-head h3')).toHaveText('Share Lip oil');
   await expect(page.locator('#sheetBody')).toContainText('of just this item');
   await page.keyboard.press('Escape');
-  await page.click('[data-act=menu]');
+  await page.click('.hpanel [data-act=menu]');
   await page.click('.dnav [data-act=share]');
   await page.click('.mlist .msub:has-text("Makeup › Eyes")');
   await expect(page.locator('.sh-head h3')).toHaveText('Share Eyes');
@@ -376,7 +376,7 @@ test('tag chips filter the current list and only show its tags', async ({ page }
 
 test('side menu, greeting goes Home, Favorites', async ({ page }, info) => {
   await signUp(page);
-  await page.click('[data-act=menu]');
+  await page.click('.hpanel [data-act=menu]');
   await expect(page.locator('#sheet')).toHaveClass(/drawer/);
   await expect(page.locator('.dlists button[data-cat]')).toHaveCount(5);
   await page.click('.dnav [data-nav=top]');
@@ -385,7 +385,7 @@ test('side menu, greeting goes Home, Favorites', async ({ page }, info) => {
   await page.click('.lt[data-cat]:has-text("Makeup")');
   await page.click('.hpanel .hhome');
   await expect(page.locator('.lt.on')).toContainText('All items');
-  await page.click('[data-act=menu]');
+  await page.click('.hpanel [data-act=menu]');
   await page.click('.dlists [data-cat]:has-text("Clothes")');
   await expect(page.locator('#sheet')).toBeHidden();
   await expect(page.locator('.lt.on')).toContainText('Clothes');
@@ -421,4 +421,18 @@ test('second currency is optional, per item, and totals stay separate', async ({
   // next new item remembers the last currency
   await page.locator('.tabbar .tab.add, .topnav .tadd').locator('visible=true').click();
   await expect(page.locator('#cur-USD')).toBeChecked();
+});
+
+test('menu stays reachable after scrolling down', async ({ page }) => {
+  test.skip((page.viewportSize()?.width || 0) >= 1024, 'computers have the top bar');
+  await signUp(page);
+  for (const n of ['A', 'B', 'C', 'D', 'E', 'F']) await addItem(page, { name: 'Item ' + n, list: 'Makeup' });
+  await expect(page.locator('.minibar')).toBeHidden();
+  await page.evaluate(() => { document.getElementById('app').style.minHeight = '3000px'; scrollTo(0, 900) });
+  await expect(page.locator('.minibar')).toBeVisible();
+  await page.click('.minibar [data-act=menu]');
+  await expect(page.locator('#sheet')).toHaveClass(/drawer/);
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => scrollTo(0, 0));
+  await expect(page.locator('.minibar')).toBeHidden();
 });

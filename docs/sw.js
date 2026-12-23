@@ -1,6 +1,6 @@
 // Offline support. App files: try the network first (so updates show up right away),
 // fall back to the saved copy when offline. Photos: use the saved copy first.
-const CACHE = 'shoplists-v11';
+const CACHE = 'shoplists-v12';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'css/fonts.css',
   'js/app.js', 'js/store.js', 'js/store-local.js', 'js/store-firebase.js', 'js/defaults.js',
